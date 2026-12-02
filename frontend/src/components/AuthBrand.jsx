@@ -6,8 +6,8 @@ export default function AuthBrand() {
     <aside className="auth-brand">
       <Logo size={72} />
       <div className="auth-brand-text">
-        <h1>AJ Apartelle</h1>
-        <p>Welcome. We&apos;re a small, family-run apartelle in Cebu with clean, quiet rooms.</p>
+        <h1 className="hero-title"><span>AJ</span> <span>Apartelle</span></h1>
+        <p>Welcome. We&apos;re a small, family-run apartelle with clean, quiet rooms.</p>
       </div>
     </aside>
   );

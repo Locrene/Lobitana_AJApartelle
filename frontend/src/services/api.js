@@ -7,6 +7,7 @@ export class ApiError extends Error {
     this.status = status;
     this.code = body?.code;
     this.fieldErrors = body?.fieldErrors || {};
+    this.details = body?.details || {}; // e.g. { balance } with UNPAID_BALANCE (FR-024)
   }
 }
 

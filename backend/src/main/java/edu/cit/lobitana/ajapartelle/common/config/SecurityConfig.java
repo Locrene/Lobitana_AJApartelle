@@ -47,6 +47,24 @@ public class SecurityConfig {
                         "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password").permitAll()
                 // API documentation (NFR-18)
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                // Room list and availability are public (FR-001, FR-002, Appendix F); only GET.
+                .requestMatchers(HttpMethod.GET, "/api/v1/rooms", "/api/v1/rooms/availability").permitAll()
+                // Guest bookings (Appendix F: submit, view and cancel own bookings). Checked here as well as
+                // with @PreAuthorize, so a wrong role gets 403 before its request body is validated (FR-044).
+                .requestMatchers(HttpMethod.POST, "/api/v1/bookings").hasRole("GUEST")
+                .requestMatchers(HttpMethod.GET, "/api/v1/bookings/mine").hasRole("GUEST")
+                // Cancel: guests their own (FR-012), staff and owner any booking (FR-019).
+                .requestMatchers(HttpMethod.POST, "/api/v1/bookings/*/cancel").hasAnyRole("GUEST", "STAFF", "OWNER")
+                // Front-desk booking work (FR-015 to FR-017, FR-022, FR-023) and room status (FR-025).
+                .requestMatchers(HttpMethod.POST, "/api/v1/bookings/walk-in", "/api/v1/bookings/*/confirm",
+                        "/api/v1/bookings/*/decline", "/api/v1/bookings/*/check-in", "/api/v1/bookings/*/check-out")
+                    .hasAnyRole("STAFF", "OWNER")
+                .requestMatchers(HttpMethod.GET, "/api/v1/bookings/*").hasAnyRole("STAFF", "OWNER") // after /mine
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/bookings/*").hasAnyRole("STAFF", "OWNER") // FR-018
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/rooms/*/status").hasAnyRole("STAFF", "OWNER")
+                // Payments and expenses (FR-027, FR-031; Appendix F: staff and owner).
+                .requestMatchers("/api/v1/bookings/*/payments", "/api/v1/expenses", "/api/v1/expense-categories")
+                    .hasAnyRole("STAFF", "OWNER")
                 .requestMatchers("/api/v1/guest/**").hasRole("GUEST")
                 .requestMatchers("/api/v1/staff/**").hasAnyRole("STAFF", "OWNER")
                 .requestMatchers("/api/v1/owner/**").hasRole("OWNER")

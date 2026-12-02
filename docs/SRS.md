@@ -5,7 +5,7 @@
 **Project title:** AJ Apartelle: A Web and Mobile Booking and Operations Management System with Calendar and SMS Integration
 **Prepared by:** Maria Loraine L. Lobitana
 **Date of submission:** November 5, 2026
-**Version:** 1.3 (see [Revision history](#revision-history))
+**Version:** 1.4 (see [Revision history](#revision-history))
 
 > This Markdown file is the **living copy** of the SRS. It is the source of truth for the project and must be kept in sync with the code. The submitted original is kept unchanged at [IT342_G01_Lobitana_MariaLoraine_AJApartelle_SRS.pdf](IT342_G01_Lobitana_MariaLoraine_AJApartelle_SRS.pdf). Diagrams are in [srs-figures/](srs-figures/).
 
@@ -20,6 +20,7 @@
 | 1.1 | 2026-11-15 | Maria Loraine L. Lobitana | Added a Status column (Not started / In progress / Completed) to every functional requirement table (Sections 3.1–3.11) and to Table 5 (NFRs); legend added in Section 3. All FR-001–FR-062, FR-069, FR-070 and NFR-01–NFR-25 set to Not started. No requirement text changed. |
 | 1.2 | 2026-11-15 | Maria Loraine L. Lobitana | Added NFR-26 (GitHub Actions CI/CD: build, test, lint, secret scan on every push and PR; merge blocked on failure; JAR/APK artifacts from `main`). Updated Table 3 (development tools) and Table 8 (Week 1) to reference it. Deployment to a hosting server is not covered yet. |
 | 1.3 | 2026-11-25 | Maria Loraine L. Lobitana | Added FR-071 (email-and-password registration and sign-in with bcrypt hashes, Feature 8, Must Have); amended FR-041 wording so it no longer forbids passwords for non-Google accounts. Updated Table 4 (Must Have 47, total 71), Section 3 intro, Feature 8 description, Table 7 (UC-01), Appendix D (SO4), Appendix E (`/auth/register`, `/auth/login`, `/auth/logout`, `/auth/me`) and the USERS ERD table (`password_hash`); Figure 1 marked out of date. Status: FR-045, FR-062, FR-071 → Completed; FR-061 → In progress (email-and-password path done; Google path not built); FR-041, FR-042, FR-043 → In progress (Google sign-in not built yet); NFR-26 → In progress (backend, web and secret-scan CI jobs exist; mobile job not built yet). Fixed revision-history authors and the link to the submitted PDF. Reworded NFR-07 (web JWT only in an httpOnly, SameSite=Strict cookie, Secure over HTTPS, never in localStorage or sessionStorage; mobile token in Expo SecureStore) with a new verification method; NFR-07 → In progress (web verified; mobile not built). Allowed email-and-password accounts (FR-071) wherever a Google account was required: SO4, core feature 8 (Section 1.5), Section 1.6 limitations, A-02, A-03, FR-061 wording, and the glossary entries Step and JWT. Added REVOKED_TOKENS (jti PK, expires_at; server-side sign-out, FR-046) to the ERD tables, Section 5.1 text, Table 6 note and Appendix D (SO4); Figure 1 still out of date. NFR-17, NFR-18 → Completed; FR-044 and FR-046 left Not started (only partly covered until all Appendix F capabilities and the mobile app exist). Reworded the NFR-26 trigger to every push to `main` and every pull request, to match the CI workflow (status unchanged). Aligned the remaining sign-in and token wording with FR-071 and NFR-07: Section 1.6 (Testing-mode limitation), Table 2 (Guest), D-01, Feature 2 description, Table 7 (UC-01 name), Figure 8 key points, Appendix B summary and Appendix E (web cookie, planned mobile Bearer header, open item for the backend filter); Figures 2, 3, 4, 5, 6, 8 and 9 marked out of date (no status changed). Added `mobile_number` (nullable, 09XXXXXXXXX) to the USERS ERD table to match migration V1. Set the primary key of the ten Figure 1 tables to `id` in the ERD tables and stated the key convention with its exceptions (REVOKED_TOKENS `jti`; seven descriptive foreign key names; no foreign key renamed). USERS: added `updated_at`, marked `google_sub` and `photo_url` as planned with FR-041, and noted that the same future migration makes `password_hash` nullable with a CHECK that non-staff users have a password or google_sub (V1 unchanged). Corrected the Figure 1 out-of-date note. Defined linking of a Google sign-in to an existing account by verified email, keeping the role (self-registered GUEST: password cleared and tokens invalidated; STAFF and OWNER: password kept; 409 for a different google_sub): FR-041, FR-043, Feature 8 description, Table 7 (UC-01), Figure 8 note and key points, Appendix E (`/auth/google`). PAYMENTS: added `voided_at`, `voided_by` and `void_reason` with a CHECK and audit note (FR-029, NFR-08); removed `voided` (voided_at IS NOT NULL means voided); updated Table 6 and the Figure 1 and 6 notes. Added USERS `token_version` (built in migration V2; FR-041 linking will use it to invalidate tokens), the FR-041 note on sign-in with a null password hash, the owner void endpoint (Appendix E) and voiding as an alternate flow of UC-12. Increment 2 (User Profile and Password Management): added FR-072 (view and edit own profile), FR-073 (change password), FR-074 (forgot password) and FR-075 (reset password), all Must Have, with UC-24, UC-25 and UC-26; updated Table 4 (Must Have 51, total 75), the Section 3 intro, core feature 8 (Section 1.5), the Feature 8 description, Table 7 and Appendices B, D, E and F; amended FR-045 so deactivation also increments `token_version`; added the PASSWORD_RESET_TOKENS table (migration V2) to the ERD tables and Table 6; added Gmail SMTP for password reset emails (Section 1.5, Table 1, Table 3, D-08) and its app password to NFR-06; extended the Appendix E error format (field errors, 405, 415, 500); marked Figures 1, 2, 3, 6 and 9 out of date for these additions. Status after verification: FR-072, FR-073, FR-074 and FR-075 → Completed; FR-045 re-verified with the amended wording and remains Completed. Added the password length rule (at least 8 characters, at most 72 UTF-8 bytes) to FR-071, FR-073 and FR-075; already implemented and tested, statuses unchanged. |
+| 1.4 | 2026-12-01 | Maria Loraine L. Lobitana | Increment 3 (Core System Features): rooms and rates, guest booking requests, the staff daily workflow, payments, expenses, the owner dashboard, the monthly summary, payment voids and the activity log. No requirement was added or removed; next free IDs stay FR-076, NFR-27, UC-27 and Table 4 is unchanged. Requirement wording (decisions of Increment 3): FR-003 (online requests start the next day or later; at most 90 nights; check-in at most 365 days ahead), FR-008 (YYMM = month of submission, NNNN restarts monthly), FR-010 (every 5 minutes and at start-up; system changes audited), FR-014 (requests past their expiry are not listed), FR-018 (rate rule; an unchanged check-in may stay in the past), FR-019 (staff cancel on any date, including no-shows), FR-021 (what each Today section lists), FR-022 (check-in window; not while another guest is checked in), FR-024 (409 UNPAID_BALANCE; record the payment and check out in one step), FR-025 (any status; confirm before marking an occupied room available), FR-026 (guest now, next arrival, counts), FR-027 (PHP 100,000 per payment; GCash reference 1 to 30 letters or digits; payments only for CONFIRMED, CHECKED_IN and CHECKED_OUT; client request ID), FR-029 (blank reason 400; repeat 409; paid flag recalculated), FR-031 and FR-032 (description up to 150 characters, active category, no future date, every staff member's entries), FR-035 and FR-036 (definitions of each figure; months 2000 to 2100), FR-038 (newest first, up to 200 per page, system changes), FR-059 (room number format; no deactivation with a checked-in guest or upcoming bookings), FR-060 (name, capacity 1 to 20, rate PHP 1.00 to 100,000.00, description up to 500 characters). ERD tables: ROOM_TYPES, ROOMS, BOOKINGS (rate of the booking, confirmation, cancellation, stay times, reason, checks, exclusion constraint `ex_bookings_room_dates`), PAYMENTS (checks, nullable client_request_id, no-delete trigger), EXPENSE_CATEGORIES (six seeded), EXPENSES (checks, no-delete trigger), AUDIT_LOG (nullable changed_by, actions, no-delete trigger) and the new BOOKING_REFERENCE_COUNTERS; OUTBOX_MESSAGES and SMS_LOG marked as not created yet; key convention and Table 6 updated (confirmed_by, cancelled_by; who records a booking); Figures 1, 6 and 10 marked out of date. Appendix C: cancellation, check-in, check-out, expiry and change-of-stay rules. Appendix E: request bodies, new endpoints (`/staff/dashboard`, `/staff/bookings`, `/staff/rooms`, `/staff/rooms/board`, GET `/bookings/{id}`, GET `/bookings/{id}/payments`, `/expense-categories`, GET and PUT on `/owner/rooms` and `/owner/room-types`), planned endpoints marked, the optional `details` field and the error-code table (including CONCURRENT_CHANGE). Status after verification: FR-001 to FR-003, FR-005 to FR-009, FR-011, FR-012, FR-014 to FR-019, FR-021 to FR-029, FR-031, FR-032, FR-035, FR-036, FR-038, FR-059, FR-060 → Completed; NFR-08, NFR-13 → Completed; FR-010 → In progress (decline SMS with FR-053); FR-044 → In progress (sync status, FR-039, not built); NFR-09 → In progress (mobile app not built); NFR-21 → In progress (calendar clause with FR-047). |
 
 <!-- Add a row for every change: bump the version (1.1, 1.2, …), list the IDs added/changed/removed. -->
 
@@ -216,11 +217,11 @@ This section describes the eleven major features of the system and their functio
 
 | ID | Requirement | Priority | Status |
 |---|---|---|---|
-| FR-001 | The system shall display all active rooms with room number, room type, capacity, nightly rate (PHP), and description to any visitor, whether signed in or not. | Must Have | Not started |
-| FR-002 | The system shall allow a user to enter a check-in and check-out date and shall list only rooms that have no PENDING, CONFIRMED, or CHECKED_IN booking overlapping those dates. | Must Have | Not started |
-| FR-003 | The system shall reject a date range where the check-out date is not later than the check-in date, or where the check-in date is earlier than the current date (Asia/Manila time), and shall show an error message. | Must Have | Not started |
+| FR-001 | The system shall display all active rooms with room number, room type, capacity, nightly rate (PHP), and description to any visitor, whether signed in or not. | Must Have | Completed (v1.4) |
+| FR-002 | The system shall allow a user to enter a check-in and check-out date and shall list only rooms that have no PENDING, CONFIRMED, or CHECKED_IN booking overlapping those dates. | Must Have | Completed (v1.4) |
+| FR-003 | The system shall reject a date range where the check-out date is not later than the check-in date, or where the check-in date is earlier than the current date (Asia/Manila time), and shall show an error message. An online booking request (FR-006) shall start no earlier than the next day, because a same-day request would already be past its expiry (FR-008); same-day guests call or walk in. A stay shall be at most 90 nights, with a check-in date at most 365 days ahead. | Must Have | Completed (v1.4) |
 | FR-004 | The system shall show a monthly availability calendar for each room that marks the dates already booked. | Should Have | Not started |
-| FR-005 | The system shall calculate and display the total price (number of nights multiplied by the nightly rate) before the guest submits a booking request. | Should Have | Not started |
+| FR-005 | The system shall calculate and display the total price (number of nights multiplied by the nightly rate) before the guest submits a booking request. | Should Have | Completed (v1.4) |
 
 ### 3.2. Feature 2: Online Booking Requests
 
@@ -228,13 +229,13 @@ This section describes the eleven major features of the system and their functio
 
 | ID | Requirement | Priority | Status |
 |---|---|---|---|
-| FR-006 | The system shall allow a signed-in guest to submit a booking request in no more than three steps after sign-in: (1) select room and dates, (2) enter guest details and mobile number, (3) review and submit. | Must Have | Not started |
-| FR-007 | The system shall require the guest's full name and a Philippine mobile number in the format 09XXXXXXXXX (11 digits) and shall reject any other format with an error message. | Must Have | Not started |
-| FR-008 | The system shall save each online request with status PENDING, a unique booking reference (format AJ-YYMM-NNNN), and an expiry time equal to 24 hours after submission or the start of the check-in date, whichever comes first. | Must Have | Not started |
-| FR-009 | The system shall prevent, at the database level, any two PENDING, CONFIRMED, or CHECKED_IN bookings for the same room from having overlapping dates; when a conflict occurs, nothing is saved and the user is told the room is no longer available. | Must Have | Not started |
-| FR-010 | The system shall change every PENDING booking whose expiry time has passed to EXPIRED within 15 minutes and shall queue a decline SMS to the guest. | Must Have | Not started |
-| FR-011 | The system shall allow a guest to view a list of his or her own bookings showing reference, room, dates, status, total amount, and amount paid. | Must Have | Not started |
-| FR-012 | The system shall allow a guest to cancel his or her own PENDING or CONFIRMED booking before the check-in date, changing its status to CANCELLED. | Must Have | Not started |
+| FR-006 | The system shall allow a signed-in guest to submit a booking request in no more than three steps after sign-in: (1) select room and dates, (2) enter guest details and mobile number, (3) review and submit. | Must Have | Completed (v1.4) |
+| FR-007 | The system shall require the guest's full name and a Philippine mobile number in the format 09XXXXXXXXX (11 digits) and shall reject any other format with an error message. | Must Have | Completed (v1.4) |
+| FR-008 | The system shall save each online request with status PENDING, a unique booking reference (format AJ-YYMM-NNNN), and an expiry time equal to 24 hours after submission or the start of the check-in date, whichever comes first. YYMM is the year and month of submission (Asia/Manila) and NNNN restarts at 0001 every month; a refused request does not use up a number. | Must Have | Completed (v1.4) |
+| FR-009 | The system shall prevent, at the database level, any two PENDING, CONFIRMED, or CHECKED_IN bookings for the same room from having overlapping dates; when a conflict occurs, nothing is saved and the user is told the room is no longer available. | Must Have | Completed (v1.4) |
+| FR-010 | The system shall change every PENDING booking whose expiry time has passed to EXPIRED within 15 minutes and shall queue a decline SMS to the guest. The check runs every 5 minutes and once at start-up, and each expiry is written to the audit log as a change made by the system. | Must Have | In progress (expiry built and verified; the decline SMS is added with FR-053) |
+| FR-011 | The system shall allow a guest to view a list of his or her own bookings showing reference, room, dates, status, total amount, and amount paid. | Must Have | Completed (v1.4) |
+| FR-012 | The system shall allow a guest to cancel his or her own PENDING or CONFIRMED booking before the check-in date, changing its status to CANCELLED. | Must Have | Completed (v1.4) |
 | FR-013 | The system shall allow a guest to add an optional note of up to 250 characters to a booking request (for example, estimated arrival time). | Could Have | Not started |
 
 ### 3.3. Feature 3: Booking Management by Staff
@@ -243,12 +244,12 @@ This section describes the eleven major features of the system and their functio
 
 | ID | Requirement | Priority | Status |
 |---|---|---|---|
-| FR-014 | The system shall list all PENDING requests on the staff Today screen, oldest first, showing guest name, room, dates, and the time left before the request expires. | Must Have | Not started |
-| FR-015 | The system shall allow staff to confirm a pending request with one action, changing its status to CONFIRMED and recording the staff member and time. | Must Have | Not started |
-| FR-016 | The system shall allow staff to decline a pending request with one action and an optional reason, changing its status to DECLINED. | Must Have | Not started |
-| FR-017 | The system shall allow staff to record a walk-in or phone booking on one form (source, room, dates, guest name, mobile number), saved directly as CONFIRMED and subject to the same overlap rule as FR-009. | Must Have | Not started |
-| FR-018 | The system shall allow staff to change the dates or room of a CONFIRMED booking, re-checking the overlap rule and recalculating the total amount. | Must Have | Not started |
-| FR-019 | The system shall allow staff to cancel any PENDING or CONFIRMED booking with a reason, changing its status to CANCELLED. | Must Have | Not started |
+| FR-014 | The system shall list all PENDING requests on the staff Today screen, oldest first, showing guest name, room, dates, and the time left before the request expires. Requests already past their expiry time are not listed; they can no longer be confirmed (HTTP 409) and are expired by FR-010. | Must Have | Completed (v1.4) |
+| FR-015 | The system shall allow staff to confirm a pending request with one action, changing its status to CONFIRMED and recording the staff member and time. | Must Have | Completed (v1.4) |
+| FR-016 | The system shall allow staff to decline a pending request with one action and an optional reason, changing its status to DECLINED. | Must Have | Completed (v1.4) |
+| FR-017 | The system shall allow staff to record a walk-in or phone booking on one form (source, room, dates, guest name, mobile number), saved directly as CONFIRMED and subject to the same overlap rule as FR-009. | Must Have | Completed (v1.4) |
+| FR-018 | The system shall allow staff to change the dates or room of a CONFIRMED booking, re-checking the overlap rule and recalculating the total amount: the booking keeps its own nightly rate when the room type stays the same and takes the new room type's current rate otherwise. A check-in date that is not changed may stay in the past (a late arrival extending the stay); a new check-in date follows FR-003. The paid flag follows the new total (FR-028). | Must Have | Completed (v1.4) |
+| FR-019 | The system shall allow staff to cancel any PENDING or CONFIRMED booking with a reason, changing its status to CANCELLED. Staff may cancel on any date, including a booking whose guest did not arrive (no-show); the reason is required. | Must Have | Completed (v1.4) |
 | FR-020 | The system shall allow staff to search bookings by reference, guest name, or mobile number. | Should Have | Not started |
 
 ### 3.4. Feature 4: Guided Daily Workflow and Room Status
@@ -257,12 +258,12 @@ This section describes the eleven major features of the system and their functio
 
 | ID | Requirement | Priority | Status |
 |---|---|---|---|
-| FR-021 | The system shall show staff a Today screen with four sections (Pending requests, Arrivals today, In-house guests, Departures today), each showing a count of items. | Must Have | Not started |
-| FR-022 | The system shall allow staff to check in a CONFIRMED booking on or after its check-in date in no more than three actions, changing the booking to CHECKED_IN and the room to OCCUPIED. | Must Have | Not started |
-| FR-023 | The system shall allow staff to check out a CHECKED_IN booking in no more than three actions, changing the booking to CHECKED_OUT and the room to CLEANING. | Must Have | Not started |
-| FR-024 | The system shall warn staff before check-out when the booking still has an unpaid balance and shall let staff record the payment or continue after confirming. | Must Have | Not started |
-| FR-025 | The system shall allow staff to set a room's status to AVAILABLE, OCCUPIED, or CLEANING in no more than three actions. | Must Have | Not started |
-| FR-026 | The system shall show a room status board listing every active room, color-coded by status. | Should Have | Not started |
+| FR-021 | The system shall show staff a Today screen with four sections (Pending requests, Arrivals today, In-house guests, Departures today), each showing a count of items. Arrivals today lists CONFIRMED bookings with a check-in date of today or earlier (late arrivals marked); In-house guests lists CHECKED_IN bookings leaving after today; Departures today lists CHECKED_IN bookings with a check-out date of today or earlier (overdue departures marked). | Must Have | Completed (v1.4) |
+| FR-022 | The system shall allow staff to check in a CONFIRMED booking on or after its check-in date in no more than three actions, changing the booking to CHECKED_IN and the room to OCCUPIED. Check-in is allowed from the check-in date until the day before the check-out date, and is refused while another guest is still checked in to the room. | Must Have | Completed (v1.4) |
+| FR-023 | The system shall allow staff to check out a CHECKED_IN booking in no more than three actions, changing the booking to CHECKED_OUT and the room to CLEANING. | Must Have | Completed (v1.4) |
+| FR-024 | The system shall warn staff before check-out when the booking still has an unpaid balance and shall let staff record the payment or continue after confirming. The server refuses an unconfirmed check-out with an unpaid balance (HTTP 409 UNPAID_BALANCE, with the balance); the warning lets staff record the payment and check out in one step, and a check-out with a balance is written to the audit log. | Must Have | Completed (v1.4) |
+| FR-025 | The system shall allow staff to set a room's status to AVAILABLE, OCCUPIED, or CLEANING in no more than three actions. Staff may set any status; marking a room that has a checked-in guest as AVAILABLE asks for confirmation first. | Must Have | Completed (v1.4) |
+| FR-026 | The system shall show a room status board listing every active room, color-coded by status. Each room also shows the guest staying now and the next arrival, and the board counts the rooms in each status; every status is shown in words as well as colour. | Should Have | Completed (v1.4) |
 | FR-069 | When the staff mobile app loses its internet connection, it shall save new payment and expense entries in an on-device queue, mark them "Waiting to sync", and send them automatically and in order when the connection returns; each entry carries a unique client request ID so the server saves it only once. | Should Have | Not started |
 | FR-070 | While offline, the staff mobile app shall show the last loaded Today screen and room list as read-only with an "Offline" banner and the time of the last update, and shall disable actions that need the server (confirm, decline, walk-in, change, cancel, check-in, check-out, room status) until the connection returns. | Should Have | Not started |
 
@@ -272,9 +273,9 @@ This section describes the eleven major features of the system and their functio
 
 | ID | Requirement | Priority | Status |
 |---|---|---|---|
-| FR-027 | The system shall allow staff to record a payment for a booking with an amount greater than zero, a method of CASH or GCASH, and a GCash reference number when the method is GCASH; the staff member and time are saved automatically. | Must Have | Not started |
-| FR-028 | The system shall compute each booking's balance as the total amount minus all valid payments and shall mark the booking as paid when the balance is zero or less. | Must Have | Not started |
-| FR-029 | The system shall not allow payments to be deleted; only the owner may void a payment by giving a reason, and a voided payment stays visible but is excluded from totals. | Should Have | Not started |
+| FR-027 | The system shall allow staff to record a payment for a booking with an amount greater than zero, a method of CASH or GCASH, and a GCash reference number when the method is GCASH; the staff member and time are saved automatically. One payment is at most PHP 100,000.00. The GCash reference number has 1 to 30 letters or digits (spaces are removed), and a cash payment has none. Payments are recorded for CONFIRMED, CHECKED_IN and CHECKED_OUT bookings only (HTTP 409 otherwise). A form submitted twice with the same client request ID is saved once. | Must Have | Completed (v1.4) |
+| FR-028 | The system shall compute each booking's balance as the total amount minus all valid payments and shall mark the booking as paid when the balance is zero or less. | Must Have | Completed (v1.4) |
+| FR-029 | The system shall not allow payments to be deleted; only the owner may void a payment by giving a reason, and a voided payment stays visible but is excluded from totals. A blank reason is refused (HTTP 400), voiding an already voided payment is refused (HTTP 409), and the booking's paid flag is recalculated. | Should Have | Completed (v1.4) |
 | FR-030 | The system shall generate a printable payment receipt (PDF) showing booking reference, amount, method, and date. | Could Have | Not started |
 
 ### 3.6. Feature 6: Expense Recording
@@ -283,8 +284,8 @@ This section describes the eleven major features of the system and their functio
 
 | ID | Requirement | Priority | Status |
 |---|---|---|---|
-| FR-031 | The system shall allow staff to record an expense with a category, an amount greater than zero, a short description, and an expense date (default: today) in no more than three actions. | Must Have | Not started |
-| FR-032 | The system shall show staff the list of today's expenses and their total. | Must Have | Not started |
+| FR-031 | The system shall allow staff to record an expense with a category, an amount greater than zero, a short description, and an expense date (default: today) in no more than three actions. The description is at most 150 characters, the category must be active, and the expense date cannot be in the future. | Must Have | Completed (v1.4) |
+| FR-032 | The system shall show staff the list of today's expenses and their total, including every staff member's entries. | Must Have | Completed (v1.4) |
 | FR-033 | The system shall allow the owner to add, rename, and deactivate expense categories; deactivated categories are hidden from new entries but kept on old ones. | Should Have | Not started |
 | FR-034 | The system shall allow staff to attach one photo of the receipt (JPEG or PNG, up to 5 MB) to an expense. | Could Have | Not started |
 
@@ -294,10 +295,10 @@ This section describes the eleven major features of the system and their functio
 
 | ID | Requirement | Priority | Status |
 |---|---|---|---|
-| FR-035 | The system shall show the owner a dashboard with rooms occupied versus total rooms, today's income (sum of today's payments), today's expenses, and the number of pending requests, including every transaction saved up to the moment the dashboard loads. | Must Have | Not started |
-| FR-036 | The system shall generate a monthly summary for a selected month showing bookings by status and source, nights sold, occupancy rate (%), income by payment method, expenses by category, and net income. | Must Have | Not started |
+| FR-035 | The system shall show the owner a dashboard with rooms occupied versus total rooms, today's income (sum of today's payments), today's expenses, and the number of pending requests, including every transaction saved up to the moment the dashboard loads. Rooms occupied counts active rooms with a CHECKED_IN booking and total rooms counts active rooms; today's income is the non-voided payments received today and today's expenses are the expenses dated today (Asia/Manila); pending requests are PENDING requests not yet past their expiry time. | Must Have | Completed (v1.4) |
+| FR-036 | The system shall generate a monthly summary for a selected month showing bookings by status and source, nights sold, occupancy rate (%), income by payment method, expenses by category, and net income. Bookings by status and source are the bookings whose check-in date is in the month; nights sold are the nights inside the month (clipped at its first and last day) of CONFIRMED, CHECKED_IN and CHECKED_OUT bookings; occupancy rate = nights sold ÷ (active rooms × days in the month); income by payment method is the non-voided payments received in the month (Asia/Manila); expenses by category are those dated in the month; net income = income − expenses. A month from the years 2000 to 2100 can be chosen. | Must Have | Completed (v1.4) |
 | FR-037 | The system shall show a chart of daily income and expenses for the last 30 days. | Should Have | Not started |
-| FR-038 | The system shall show the owner an activity log of every create and update on bookings, payments, and expenses, with the staff member, date and time, and old and new values, filterable by date range and staff member. | Should Have | Not started |
+| FR-038 | The system shall show the owner an activity log of every create and update on bookings, payments, and expenses, with the staff member, date and time, and old and new values, filterable by date range and staff member. Entries are listed newest first, at most 200 per page; changes made by the system (FR-010) are shown as System. | Should Have | Completed (v1.4) |
 | FR-039 | The system shall show the owner a sync status page listing Google Calendar and SMS updates with their status (PENDING, SENT, FAILED) and number of attempts. | Should Have | Not started |
 | FR-040 | The system shall export the monthly summary as a PDF file. | Could Have | Not started |
 
@@ -310,7 +311,7 @@ This section describes the eleven major features of the system and their functio
 | FR-041 | The system shall let users sign in on the web and mobile applications through Google OAuth 2.0 (Google Sign-In); the system shall not receive or store Google passwords. When the email of a Google sign-in matches an existing account, the system shall link google_sub to that account only if Google reports the email as verified. Linking a self-registered GUEST account shall also set password_hash to NULL and invalidate all its existing tokens; STAFF and OWNER accounts (created by the owner or seeded) shall keep their password. The system shall refuse with HTTP 409, changing nothing, if the account already has a different google_sub. Email-and-password sign-in is covered by FR-071. | Must Have | In progress |
 | FR-042 | The backend shall verify each Google ID token's signature, audience (the system's client IDs), and expiry before starting a session, and shall then issue the system's own JSON Web Token (JWT) that expires after 8 hours. | Must Have | In progress |
 | FR-043 | The system shall assign the role GUEST to a Google account signing in for the first time unless its email matches an existing account (including one the owner added as STAFF), which keeps its role when linked under FR-041; the first OWNER account is created when the system is installed. | Must Have | In progress |
-| FR-044 | The backend shall check the user's role on every API request according to the role permission matrix (Appendix F) and shall return HTTP 403 without changing any data when the role is not allowed. | Must Have | Not started |
+| FR-044 | The backend shall check the user's role on every API request according to the role permission matrix (Appendix F) and shall return HTTP 403 without changing any data when the role is not allowed. | Must Have | In progress (every built endpoint is checked and tested for all roles; the sync status capability, FR-039, is not built yet) |
 | FR-045 | The system shall refuse every request from a deactivated account, even when its JWT has not yet expired. Deactivation shall increment the account's token_version, so its earlier tokens stay invalid after reactivation. | Must Have | Completed (v1.3) |
 | FR-046 | The system shall let users sign out, which removes the stored token from the device or browser. | Should Have | Not started |
 | FR-071 | The system shall let users register and sign in with an email address and a password stored as a bcrypt hash, in addition to Google sign-in (FR-041). A new password shall be at least 8 characters and at most 72 UTF-8 bytes (bcrypt reads only the first 72 bytes); a longer password shall be rejected with a clear message and shall never match at sign-in. | Must Have | Completed (v1.3) |
@@ -353,8 +354,8 @@ This section describes the eleven major features of the system and their functio
 
 | ID | Requirement | Priority | Status |
 |---|---|---|---|
-| FR-059 | The system shall allow the owner to add, edit, and deactivate rooms (unique room number, room type, active flag); deactivated rooms are hidden from availability while their past bookings are kept. | Must Have | Not started |
-| FR-060 | The system shall allow the owner to add and edit room types and nightly rates; a rate change applies only to bookings created after the change. | Must Have | Not started |
+| FR-059 | The system shall allow the owner to add, edit, and deactivate rooms (unique room number, room type, active flag); deactivated rooms are hidden from availability while their past bookings are kept. A room number has 1 to 10 letters, digits or dashes and is stored in capital letters; a room with a checked-in guest or with upcoming PENDING or CONFIRMED bookings cannot be deactivated (HTTP 409). | Must Have | Completed (v1.4) |
+| FR-060 | The system shall allow the owner to add and edit room types and nightly rates; a rate change applies only to bookings created after the change (each booking stores its own nightly rate). A room type name has 2 to 50 characters and is unique; capacity is 1 to 20 guests; the nightly rate is PHP 1.00 to 100,000.00 with at most 2 decimals; the description is at most 500 characters. | Must Have | Completed (v1.4) |
 | FR-061 | The system shall allow the owner to add a staff account by email address (the staff member's Google account email, or an email address and temporary password under FR-071) and to deactivate or reactivate staff accounts. | Must Have | In progress (email-and-password path done; Google path not built) |
 | FR-062 | The system shall prevent the owner from deactivating his or her own account. | Should Have | Completed (v1.3) |
 
@@ -388,12 +389,12 @@ The quality requirements below are measurable or verifiable. The last column sta
 | NFR-05 | Security | Role permissions are enforced by the backend, not only hidden in the user interface; every endpoint returns HTTP 403 for roles not allowed by Appendix F. | Automated API tests per role | Not started |
 | NFR-06 | Security | API keys, the Google service account key, the Gmail SMTP app password, and the JWT secret are stored only in environment variables and never committed to the Git repository. | Repository secret scan, code review | Not started |
 | NFR-07 | Security | On the web, the JWT is stored only in an httpOnly, SameSite=Strict cookie (Secure when served over HTTPS) and never in localStorage or sessionStorage. On mobile, the token is stored in Expo SecureStore. | Automated test of the Set-Cookie attributes (HttpOnly, SameSite=Strict, and Secure when COOKIE_SECURE=true); browser DevTools check after sign-in that `document.cookie`, localStorage and sessionStorage hold no token; code review that the mobile app reads and writes the token only through SecureStore | In progress (web verified; mobile not built) |
-| NFR-08 | Accountability | Every create and update on bookings, payments, and expenses records the user and the date and time; payments and expenses are never hard-deleted. | Database inspection after test transactions | Not started |
-| NFR-09 | Usability | A guest completes a booking request in no more than three steps after sign-in; staff complete check-in, check-out, payment recording, and expense entry in no more than three actions each. | Task walkthrough counting steps and actions | Not started |
+| NFR-08 | Accountability | Every create and update on bookings, payments, and expenses records the user and the date and time; payments and expenses are never hard-deleted. | Database inspection after test transactions | Completed (v1.4) |
+| NFR-09 | Usability | A guest completes a booking request in no more than three steps after sign-in; staff complete check-in, check-out, payment recording, and expense entry in no more than three actions each. | Task walkthrough counting steps and actions | In progress (web walkthrough verified: guest booking 3 steps, each staff task 1 to 3 actions; the staff mobile app is not built) |
 | NFR-10 | Usability | At least 4 of 5 first-time staff test users complete a check-in without help within 2 minutes. | Usability test with 5 participants | Not started |
 | NFR-11 | Usability | Mobile tap targets are at least 48 dp, body text is at least 14 sp, and labels use plain English words without technical terms. | Design review of Figma prototype and app | Not started |
 | NFR-12 | Reliability | A failed Google Calendar or Semaphore call never blocks, delays, or rolls back a booking; the update is retried every 5 minutes for up to 24 hours. After the backend restarts, overdue expiries, reminders, and retries are processed within 5 minutes. | Fault test with external API disabled; restart test | Not started |
-| NFR-13 | Reliability | When 10 requests for the same room and overlapping dates are sent at the same time, exactly one is saved and the other nine are rejected. | Concurrency test | Not started |
+| NFR-13 | Reliability | When 10 requests for the same room and overlapping dates are sent at the same time, exactly one is saved and the other nine are rejected. | Concurrency test | Completed (v1.4) |
 | NFR-14 | Reliability | The database is backed up daily with pg_dump and the last 7 backups are kept; a backup can be restored to a test database in under 30 minutes. | Restore drill | Not started |
 | NFR-15 | Availability | The backend is available at least 99% of the time between 6:00 AM and 11:00 PM during a 2-week pilot. Before the pilot and the demo, the free-tier database is checked and resumed if it was paused (D-05). | Uptime monitor | Not started |
 | NFR-16 | Maintainability | The backend follows the layered, modular structure (controller, service, repository per module); service-layer unit tests cover at least 60% of lines in the booking, payment, and auth modules. | Code review, coverage report (JaCoCo) | Not started |
@@ -401,7 +402,7 @@ The quality requirements below are measurable or verifiable. The last column sta
 | NFR-18 | Maintainability | Every REST endpoint is documented in OpenAPI (Swagger UI). | Compare Swagger UI against Appendix E | Completed (v1.3) |
 | NFR-19 | Compatibility | The mobile application runs on Android 8.0 (API level 26) or later on screens from 5.0 to 6.7 inches. | Test on emulator and at least 2 physical devices | Not started |
 | NFR-20 | Compatibility | The web application works on the two latest versions of Chrome, Edge, Firefox, and Safari and adapts to screen widths from 360 px. | Cross-browser test | Not started |
-| NFR-21 | Compliance | Guest personal data is handled according to the Data Privacy Act of 2012 (RA 10173): only name, email, and mobile number are collected; a privacy notice is shown before a booking is submitted; personal data is visible only to staff and the owner; calendar events hold no contact details. | Privacy checklist review | Not started |
+| NFR-21 | Compliance | Guest personal data is handled according to the Data Privacy Act of 2012 (RA 10173): only name, email, and mobile number are collected; a privacy notice is shown before a booking is submitted; personal data is visible only to staff and the owner; calendar events hold no contact details. | Privacy checklist review | In progress (only name, email and mobile number are collected; the privacy notice is shown before submission; personal data is visible only to staff and the owner through role checks; the calendar clause is verified when FR-047 creates events) |
 | NFR-22 | Capacity | The system supports at least 50 rooms and 10,000 bookings while still meeting NFR-01. | Load test with seeded data | Not started |
 | NFR-23 | Cost | All integrations run within free tiers except Semaphore SMS credits; each SMS fits in one 160-character credit. | Review of accounts and message templates | Not started |
 | NFR-24 | Portability | The backend runs as a single executable JAR (or Docker image) configured only through environment variables, so it can move between hosts without code changes. | Deployment test on a second machine | Not started |
@@ -416,32 +417,33 @@ The diagrams below use the same names for entities, use cases, statuses, and cla
 
 ### 5.1. Entity Relationship Diagram
 
-Figure 1 shows the ten database tables in Crow's Foot notation; the ERD tables below also list REVOKED_TOKENS and PASSWORD_RESET_TOKENS, added in v1.3. Each table lists its attributes with data types; PK marks primary keys, FK foreign keys, and UK unique keys. Bookings that overlap for the same room are blocked by a PostgreSQL exclusion constraint on (room_id, date range) for PENDING, CONFIRMED, and CHECKED_IN bookings.
+Figure 1 shows the ten database tables in Crow's Foot notation; the ERD tables below also list REVOKED_TOKENS and PASSWORD_RESET_TOKENS, added in v1.3, and BOOKING_REFERENCE_COUNTERS, added in v1.4. Each table lists its attributes with data types; PK marks primary keys, FK foreign keys, and UK unique keys. Bookings that overlap for the same room are blocked by a PostgreSQL exclusion constraint on (room_id, date range) for PENDING, CONFIRMED, and CHECKED_IN bookings.
 
 ![Figure 1. Entity Relationship Diagram](srs-figures/fig01-erd.png)
 
 *Figure 1. Entity Relationship Diagram of the AJ Apartelle system (Crow's Foot notation: `||` exactly one, `o|` zero or one, `o<` zero or many, `|<` one or many).*
 
-*Out of date as of v1.3: Figure 1 shows the old primary key names (now `id` in all ten of its tables); does not show `USERS.mobile_number`, `USERS.password_hash` (FR-071), `USERS.updated_at` or the REVOKED_TOKENS table (FR-046); does not show `PAYMENTS.voided_at`, `voided_by`, `void_reason` or the voids relationship from USERS to PAYMENTS (FR-029); does not show `USERS.token_version` or the PASSWORD_RESET_TOKENS table and its relationship to USERS (FR-073 to FR-075); still shows the removed `PAYMENTS.voided`; and does not mark `USERS.google_sub` and `USERS.photo_url` as planned (FR-041). The ERD tables below give the current design; of these, migration V1 creates USERS (without the planned changes) and REVOKED_TOKENS, and migration V2 adds `USERS.token_version` and PASSWORD_RESET_TOKENS.*
+*Out of date as of v1.3: Figure 1 shows the old primary key names (now `id` in all ten of its tables); does not show `USERS.mobile_number`, `USERS.password_hash` (FR-071), `USERS.updated_at` or the REVOKED_TOKENS table (FR-046); does not show `PAYMENTS.voided_at`, `voided_by`, `void_reason` or the voids relationship from USERS to PAYMENTS (FR-029); does not show `USERS.token_version` or the PASSWORD_RESET_TOKENS table and its relationship to USERS (FR-073 to FR-075); still shows the removed `PAYMENTS.voided`; and does not mark `USERS.google_sub` and `USERS.photo_url` as planned (FR-041). The ERD tables below give the current design; of these, migration V1 creates USERS (without the planned changes) and REVOKED_TOKENS, and migration V2 adds `USERS.token_version` and PASSWORD_RESET_TOKENS. As of v1.4 Figure 1 also does not show the Increment 3 columns, checks and constraints listed below, the BOOKING_REFERENCE_COUNTERS table, the nullable `AUDIT_LOG.changed_by`, or the relationships for confirming and cancelling bookings. Migration V3 creates ROOM_TYPES and ROOMS (and enables btree_gist), V4 creates BOOKINGS, BOOKING_REFERENCE_COUNTERS and AUDIT_LOG, and V5 creates PAYMENTS, EXPENSE_CATEGORIES and EXPENSES; OUTBOX_MESSAGES and SMS_LOG are not created yet (planned with FR-047 to FR-058).*
 
 **ERD tables (transcribed from Figure 1)**
 
-Key convention: each table's primary key is `id`, and foreign keys are `<table>_id` (for example, `bookings.room_id` and `payments.booking_id`). Exceptions: REVOKED_TOKENS is keyed by `jti` (migration V1), and these foreign keys keep their descriptive names: `bookings.guest_user_id`, `bookings.created_by`, `payments.received_by`, `payments.voided_by`, `expenses.category_id`, `expenses.recorded_by` and `audit_log.changed_by`.
+Key convention: each table's primary key is `id`, and foreign keys are `<table>_id` (for example, `bookings.room_id` and `payments.booking_id`). Exceptions: REVOKED_TOKENS is keyed by `jti` (migration V1) and BOOKING_REFERENCE_COUNTERS by `year_month` (migration V4), and these foreign keys keep their descriptive names: `bookings.guest_user_id`, `bookings.created_by`, `bookings.confirmed_by`, `bookings.cancelled_by`, `payments.received_by`, `payments.voided_by`, `expenses.category_id`, `expenses.recorded_by` and `audit_log.changed_by`.
 
 | Table | Columns (key · name · type) |
 |---|---|
-| ROOM_TYPES | PK id bigint · UK name varchar · description text · capacity int · nightly_rate numeric(10,2) |
-| ROOMS | PK id bigint · UK room_number varchar · FK room_type_id bigint · status varchar · active boolean |
-| BOOKINGS | PK id bigint · UK reference varchar · FK room_id bigint · FK guest_user_id bigint (null) · guest_name varchar · guest_mobile varchar · check_in_date date · check_out_date date · source varchar · status varchar · total_amount numeric(10,2) · paid boolean · expires_at timestamptz · calendar_event_id varchar · FK created_by bigint · created_at timestamptz |
-| PAYMENTS | PK id bigint · FK booking_id bigint · UK client_request_id varchar · amount numeric(10,2) · method varchar · gcash_reference varchar · FK received_by bigint · received_at timestamptz · voided_at timestamptz (null) · FK voided_by bigint (null, references users.id) · void_reason text (null) · CHECK (voided_at IS NULL OR (void_reason IS NOT NULL AND voided_by IS NOT NULL)). A payment is voided when voided_at IS NOT NULL. Payments are never deleted; voids are also written to AUDIT_LOG (FR-029, NFR-08). |
-| EXPENSE_CATEGORIES | PK id bigint · UK name varchar · active boolean |
-| EXPENSES | PK id bigint · FK category_id bigint · UK client_request_id varchar · amount numeric(10,2) · description varchar · expense_date date · receipt_photo_url varchar · FK recorded_by bigint · recorded_at timestamptz |
+| ROOM_TYPES | PK id bigint · UK name varchar(50) (unique ignoring case) · description text (null) · capacity int (CHECK 1 to 20) · nightly_rate numeric(10,2) (CHECK > 0) · created_at timestamptz · updated_at timestamptz. Migration V3. |
+| ROOMS | PK id bigint · UK room_number varchar(10) (stored in capital letters) · FK room_type_id bigint · status varchar (CHECK AVAILABLE, OCCUPIED or CLEANING; default AVAILABLE) · active boolean (default true) · created_at timestamptz · updated_at timestamptz. Migration V3. |
+| BOOKINGS | PK id bigint · UK reference varchar(12) (CHECK AJ-YYMM-NNNN) · FK room_id bigint · FK guest_user_id bigint (null) · guest_name varchar(100) · guest_mobile varchar(11) (CHECK 09XXXXXXXXX) · check_in_date date · check_out_date date (CHECK later than check_in_date) · source varchar (CHECK ONLINE, WALK_IN or PHONE; ONLINE needs guest_user_id) · status varchar (CHECK the seven Appendix C statuses) · nightly_rate numeric(10,2) (rate of the booking, FR-060) · total_amount numeric(10,2) · paid boolean · expires_at timestamptz (null; required while PENDING) · calendar_event_id varchar (null, FR-047) · FK created_by bigint · created_at timestamptz · FK confirmed_by bigint (null) · confirmed_at timestamptz (null) · status_reason varchar(250) (null; decline or cancel reason) · FK cancelled_by bigint (null) · cancelled_at timestamptz (null) · checked_in_at timestamptz (null) · checked_out_at timestamptz (null) · updated_at timestamptz. Exclusion constraint `ex_bookings_room_dates`: EXCLUDE USING gist (room_id WITH =, daterange(check_in_date, check_out_date, '[)') WITH &&) WHERE status is PENDING, CONFIRMED or CHECKED_IN (FR-009). Migration V4. |
+| PAYMENTS | PK id bigint · FK booking_id bigint · UK client_request_id varchar · amount numeric(10,2) · method varchar · gcash_reference varchar · FK received_by bigint · received_at timestamptz · voided_at timestamptz (null) · FK voided_by bigint (null, references users.id) · void_reason text (null) · CHECK (voided_at IS NULL OR (void_reason IS NOT NULL AND voided_by IS NOT NULL)). A payment is voided when voided_at IS NOT NULL. Payments are never deleted; voids are also written to AUDIT_LOG (FR-029, NFR-08). As built (migration V5): client_request_id is nullable (a form sent twice is saved once); CHECK amount > 0; CHECK method CASH or GCASH; CHECK GCASH has a gcash_reference of 1 to 30 letters or digits and CASH has none; a database trigger refuses DELETE and TRUNCATE. The PHP 100,000 limit per payment is checked by the API (FR-027). |
+| EXPENSE_CATEGORIES | PK id bigint · UK name varchar(50) (unique ignoring case) · active boolean. Migration V5 adds six categories: Supplies, Repairs and maintenance, Utilities, Laundry, Toiletries, Other. |
+| EXPENSES | PK id bigint · FK category_id bigint · UK client_request_id varchar (null) · amount numeric(10,2) (CHECK > 0) · description varchar(150) (CHECK not blank) · expense_date date · receipt_photo_url varchar (null, FR-034) · FK recorded_by bigint · recorded_at timestamptz. Expenses are never deleted (database trigger refuses DELETE and TRUNCATE). Migration V5. |
 | USERS | PK id bigint · UK google_sub varchar (planned, added with FR-041) · UK email varchar · full_name varchar · mobile_number varchar(11) (nullable, format 09XXXXXXXXX) · photo_url varchar (planned, added with FR-041) · password_hash varchar (NOT NULL in V1; becomes nullable for Google-only and pre-added staff accounts in the same future FR-041 migration, with CHECK (role = 'STAFF' OR password_hash IS NOT NULL OR google_sub IS NOT NULL); staff pre-added without a password can sign in only once Google links their account) · role varchar · active boolean · created_at timestamptz · updated_at timestamptz (NOT NULL) · token_version int (NOT NULL DEFAULT 0, migration V2; copied to the JWT claim `tv`, and the authentication filter rejects a token whose `tv` differs; incremented on password change, password reset and deactivation, and later by FR-041 linking) |
-| AUDIT_LOG | PK id bigint · entity varchar · entity_id bigint · action varchar · FK changed_by bigint · changed_at timestamptz · old_value jsonb · new_value jsonb |
-| OUTBOX_MESSAGES | PK id bigint · FK booking_id bigint · type varchar · payload jsonb · status varchar · attempts int · next_attempt_at timestamptz · last_error text |
-| SMS_LOG | PK id bigint · FK booking_id bigint · mobile varchar · message_type varchar · semaphore_message_id varchar · status varchar · sent_at timestamptz |
+| AUDIT_LOG | PK id bigint · entity varchar (BOOKING, PAYMENT or EXPENSE) · entity_id bigint · action varchar (CREATE, CONFIRM, DECLINE, CANCEL, EXPIRE, CHECK_IN, CHECK_OUT, CHANGE, PAID, VOID) · FK changed_by bigint (null when the system made the change, FR-010) · changed_at timestamptz · old_value jsonb (null for CREATE) · new_value jsonb. Written in the same transaction as the change; a database trigger refuses DELETE and TRUNCATE. Migration V4. |
+| OUTBOX_MESSAGES | PK id bigint · FK booking_id bigint · type varchar · payload jsonb · status varchar · attempts int · next_attempt_at timestamptz · last_error text. Planned with FR-047 to FR-057; not created yet. |
+| SMS_LOG | PK id bigint · FK booking_id bigint · mobile varchar · message_type varchar · semaphore_message_id varchar · status varchar · sent_at timestamptz. Planned with FR-052 to FR-058; not created yet. |
 | REVOKED_TOKENS | PK jti varchar(64) · expires_at timestamptz. Server-side sign-out (FR-046): the id (jti) of a signed-out JWT is stored here and rejected until the token would have expired; expired rows are purged hourly. No foreign keys. |
 | PASSWORD_RESET_TOKENS | PK id bigint · FK user_id bigint (NOT NULL, references users.id) · UK token_hash varchar(64) (SHA-256 in hex; the raw token is never stored) · expires_at timestamptz (NOT NULL) · used_at timestamptz (null; set when the token is used or invalidated) · created_at timestamptz (NOT NULL; counted for the hourly limit). Created by migration V2; rows are purged one day after they expire (FR-074, FR-075). |
+| BOOKING_REFERENCE_COUNTERS | PK year_month char(4) (YYMM, Asia/Manila) · last_number int. Holds the last NNNN used in AJ-YYMM-NNNN (FR-008); incremented in the booking's own transaction, so a refused booking does not use up a number. No foreign keys. Migration V4. |
 
 **Table 6. ERD relationships and cardinalities**
 
@@ -450,7 +452,9 @@ Key convention: each table's primary key is `id`, and foreign keys are `<table>_
 | ROOM_TYPES | classifies | ROOMS | One room type has one or many rooms; each room has exactly one type (1 to 1..N). |
 | ROOMS | is reserved in | BOOKINGS | One room has zero or many bookings; each booking is for exactly one room (1 to 0..N). |
 | USERS (guest) | requests | BOOKINGS | A guest user has zero or many bookings; a booking has zero or one guest user, since walk-in and phone guests have no account (0..1 to 0..N). |
-| USERS (staff) | records | BOOKINGS | Each booking is created by exactly one user; a user creates zero or many bookings (1 to 0..N). |
+| USERS | records | BOOKINGS | Each booking is created by exactly one user: staff or the owner for walk-in and phone bookings, the guest for an online request; a user creates zero or many bookings (1 to 0..N). |
+| USERS (staff) | confirms | BOOKINGS | A booking is confirmed by zero or one staff user or owner (confirmed_by); a user confirms zero or many bookings (0..1 to 0..N). |
+| USERS | cancels | BOOKINGS | A booking is cancelled by zero or one user, its guest or a staff user (cancelled_by); a user cancels zero or many bookings (0..1 to 0..N). |
 | BOOKINGS | is paid by | PAYMENTS | One booking has zero or many payments; each payment belongs to exactly one booking (1 to 0..N). |
 | USERS (staff) | receives | PAYMENTS | Each payment is received by exactly one staff user (1 to 0..N). |
 | EXPENSE_CATEGORIES | groups | EXPENSES | One category has zero or many expenses; each expense has exactly one category (1 to 0..N). |
@@ -461,7 +465,7 @@ Key convention: each table's primary key is `id`, and foreign keys are `<table>_
 | USERS | makes | AUDIT_LOG | One user makes zero or many logged changes (1 to 0..N). |
 | USERS | requests | PASSWORD_RESET_TOKENS | One user has zero or many reset tokens; each token belongs to exactly one user (1 to 0..N). |
 
-REVOKED_TOKENS has no relationship to other tables: it is keyed only by the JWT id (jti).
+REVOKED_TOKENS and BOOKING_REFERENCE_COUNTERS have no relationships to other tables: REVOKED_TOKENS is keyed only by the JWT id (jti), and BOOKING_REFERENCE_COUNTERS only by the month (YYMM). `AUDIT_LOG.entity_id` points to a booking, payment or expense according to `AUDIT_LOG.entity` and has no foreign key; a USERS row makes zero or many AUDIT_LOG entries, and system changes have none.
 
 ### 5.2. Use Case Models
 
@@ -538,7 +542,7 @@ Figure 6 shows the main domain classes (entities stored in the database), their 
 
 *Figure 6. Class diagram of the AJ Apartelle backend.*
 
-*Out of date as of v1.3: Figure 6 shows only Google sign-in in AuthService and no password hash in User; FR-071 adds both email-and-password sign-in and the hash. Payment also lacks the void fields and still shows the removed `voided` attribute (FR-029). It also does not show the token version, the reset token, or the profile and password services (FR-072 to FR-075).*
+*Out of date as of v1.3: Figure 6 shows only Google sign-in in AuthService and no password hash in User; FR-071 adds both email-and-password sign-in and the hash. Payment also lacks the void fields and still shows the removed `voided` attribute (FR-029). It also does not show the token version, the reset token, or the profile and password services (FR-072 to FR-075). As of v1.4 it also does not show the Increment 3 classes: the staff booking, balance, expiry, payment (with void), expense, report and activity-log services, and the booking reference counter.*
 
 ### 5.5. Sequence Diagram
 
@@ -634,17 +638,20 @@ A booking moves through these statuses. Only CONFIRMED creates a calendar event 
 
 *Figure 10. State diagram of booking statuses.*
 
+*Out of date as of v1.4: Figure 10 does not show the change of dates or room of a CONFIRMED booking (FR-018), which keeps the status CONFIRMED. The table below is current.*
+
 | From | Trigger | To |
 |---|---|---|
 | (start) | Guest submits online request | PENDING |
 | (start) | Staff records walk-in or phone booking | CONFIRMED |
 | PENDING | Staff confirms | CONFIRMED |
 | PENDING | Staff declines | DECLINED (end) |
-| PENDING | 24 hours pass or check-in date reached | EXPIRED (end) |
-| PENDING | Guest cancels | CANCELLED (end) |
-| CONFIRMED | Guest or staff cancels before check-in | CANCELLED (end) |
-| CONFIRMED | Staff checks in guest | CHECKED_IN |
-| CHECKED_IN | Staff checks out guest | CHECKED_OUT (end) |
+| PENDING | 24 hours pass or check-in date reached (checked every 5 minutes and at start-up, FR-010) | EXPIRED (end) |
+| PENDING | Guest cancels before the check-in date, or staff cancel with a reason | CANCELLED (end) |
+| CONFIRMED | Guest cancels before the check-in date, or staff cancel with a reason on any date, including a no-show | CANCELLED (end) |
+| CONFIRMED | Staff change the dates or room (FR-018) | CONFIRMED |
+| CONFIRMED | Staff checks in guest, from the check-in date until the day before check-out, when no other guest is still checked in to the room | CHECKED_IN |
+| CHECKED_IN | Staff checks out guest; with an unpaid balance only after the payment is recorded or staff confirm (FR-024) | CHECKED_OUT (end) |
 
 ### 8.4. Appendix D: Requirements Traceability Matrix
 
@@ -659,7 +666,7 @@ A booking moves through these statuses. Only CONFIRMED creates a calendar event 
 
 ### 8.5. Appendix E: REST API Endpoint Summary
 
-All paths start with `/api/v1` and exchange JSON. Except the endpoints marked Public below, every call needs the system JWT. Web requests carry it in the httpOnly `AJ_TOKEN` cookie (current behavior, NFR-07); the planned mobile app will send it as `Authorization: Bearer <token>`. Errors use one format `{"code", "message"}`, plus `fieldErrors` for invalid fields, with HTTP 400, 401, 403, 404, or 409 (a conflict, such as an overlapping booking or a different linked Google account); a wrong method, wrong content type, or unexpected failure uses the same format with 405, 415, or 500.
+All paths start with `/api/v1` and exchange JSON. Except the endpoints marked Public below, every call needs the system JWT. Web requests carry it in the httpOnly `AJ_TOKEN` cookie (current behavior, NFR-07); the planned mobile app will send it as `Authorization: Bearer <token>`. Errors use one format `{"code", "message"}`, plus `fieldErrors` for invalid fields, with HTTP 400, 401, 403, 404, or 409 (a conflict, such as an overlapping booking or a different linked Google account); a wrong method, wrong content type, or unexpected failure uses the same format with 405, 415, or 500. Some errors also carry `details`, for example the balance of UNPAID_BALANCE; the codes are listed after the table. "Staff" below means staff and the owner (Appendix F).
 
 | Method | Path | Who | Purpose |
 |---|---|---|---|
@@ -671,24 +678,56 @@ All paths start with `/api/v1` and exchange JSON. Except the endpoints marked Pu
 | POST | `/auth/reset-password` | Public | Set a new password; body `{token, newPassword, confirmPassword}` (FR-075) |
 | GET, PUT | `/me/profile` | Any signed-in user (own) | View own profile; edit with body `{fullName, mobileNumber}` (FR-072) |
 | POST | `/me/password` | Any signed-in user (own) | Change password; body `{currentPassword, newPassword, confirmPassword}`; renews the session cookie (FR-073) |
-| GET | `/rooms`, `/rooms/availability` | Public | Room list; rooms free for given dates |
-| GET | `/rooms/{id}/calendar` | Public | Booked dates of one room for a month |
-| POST | `/bookings` | Guest | Submit a booking request (PENDING) |
-| GET | `/bookings/mine` | Guest | Guest's own bookings |
-| POST | `/bookings/{id}/cancel` | Guest (own), Staff | Cancel before the check-in date |
-| GET | `/staff/today` | Staff | Pending, arrivals, in-house, departures |
-| POST | `/bookings/{id}/confirm`, `/decline` | Staff | Confirm or decline a pending request |
-| POST | `/bookings/walk-in` | Staff | Record a walk-in or phone booking (CONFIRMED) |
-| PATCH | `/bookings/{id}` | Staff | Change dates or room |
-| POST | `/bookings/{id}/check-in`, `/check-out` | Staff | Check in or check out |
-| PATCH | `/rooms/{id}/status` | Staff | Set AVAILABLE, OCCUPIED, or CLEANING |
-| POST | `/bookings/{id}/payments` | Staff | Record a cash or GCash payment |
-| POST, GET | `/expenses` | Staff, Owner | Record and list expenses |
-| GET | `/owner/dashboard`, `/owner/reports/monthly` | Owner | Dashboard figures and monthly summary |
-| POST, PUT | `/owner/rooms`, `/owner/room-types`, `/owner/expense-categories` | Owner | Manage rooms, rates, and categories |
+| GET | `/rooms`, `/rooms/availability` | Public | Active rooms with type, capacity, rate and description (FR-001); rooms free for `?checkIn&checkOut`, with nights and total price (FR-002, FR-003, FR-005) |
+| GET | `/rooms/{id}/calendar` | Public | Booked dates of one room for a month (planned, FR-004) |
+| POST | `/bookings` | Guest | Submit a booking request (PENDING); body `{roomId, checkIn, checkOut, guestName, guestMobile}` (FR-006 to FR-009) |
+| GET | `/bookings/mine` | Guest | Guest's own bookings, newest first, with amount paid and balance (FR-011) |
+| POST | `/bookings/{id}/cancel` | Guest (own), Staff | Cancel a PENDING or CONFIRMED booking; body `{reason}`: optional for the guest, who cancels only before the check-in date (FR-012); required for staff, on any date (FR-019) |
+| GET | `/staff/today` | Staff | Pending, arrivals, in-house, departures, each with a count (FR-014, FR-021) |
+| GET | `/staff/dashboard` | Staff | Staff home figures (Increment 1; kept) |
+| GET | `/staff/bookings` | Staff | Bookings by `status` (repeatable; default PENDING and CONFIRMED) and check-in date range `from`, `to`; upcoming first, at most 500 |
+| GET | `/staff/rooms`, `/staff/rooms/board` | Staff | Active rooms with status and the guest checked in (FR-025); the board adds the number of rooms per status and each room's next arrival (FR-026) |
+| GET | `/bookings/{id}` | Staff | One booking with amount paid, balance and the actions allowed now |
+| POST | `/bookings/{id}/confirm`, `/decline` | Staff | Confirm or decline a pending request; decline body `{reason}` optional (FR-015, FR-016) |
+| POST | `/bookings/walk-in` | Staff | Record a walk-in or phone booking (CONFIRMED); body `{source: WALK_IN or PHONE, roomId, checkIn, checkOut, guestName, guestMobile}` (FR-017) |
+| PATCH | `/bookings/{id}` | Staff | Change dates or room; body `{roomId, checkIn, checkOut}` (FR-018) |
+| POST | `/bookings/{id}/check-in`, `/check-out` | Staff | Check in (FR-022) or check out; check-out body `{confirmUnpaid}` (FR-023, FR-024) |
+| PATCH | `/rooms/{id}/status` | Staff | Set AVAILABLE, OCCUPIED, or CLEANING; body `{status}` (FR-025) |
+| GET, POST | `/bookings/{id}/payments` | Staff | List a booking's payments, voided ones included; record a cash or GCash payment, body `{amount, method, gcashReference, clientRequestId}`: 201 when saved, 200 when the same clientRequestId was saved before (FR-027, FR-028) |
+| POST, GET | `/expenses` | Staff, Owner | Record an expense, body `{categoryId, amount, description, expenseDate, clientRequestId}`; list one date's expenses and total, `?date=` (default today) (FR-031, FR-032) |
+| GET | `/expense-categories` | Staff, Owner | Active expense categories (FR-031) |
+| GET | `/owner/dashboard`, `/owner/reports/monthly` | Owner | Dashboard figures (FR-035); monthly summary for `?month=YYYY-MM`, years 2000 to 2100 (FR-036) |
+| GET, POST, PUT | `/owner/rooms`, `/owner/room-types` | Owner | List and manage rooms, room types and rates; PUT on `/{id}`; deactivate a room with `active: false` (FR-059, FR-060) |
+| POST, PUT | `/owner/expense-categories` | Owner | Manage expense categories (planned, FR-033) |
 | GET, POST, PATCH | `/owner/staff` | Owner | Add, activate, or deactivate staff |
-| POST | `/owner/payments/{id}/void` | Owner | Void a payment; body `{reason}` (FR-029) |
-| GET | `/owner/audit`, `/owner/outbox` | Owner | Activity log and sync status |
+| POST | `/owner/payments/{id}/void` | Owner | Void a payment; body `{reason}` required; 409 ALREADY_VOIDED on a repeat (FR-029) |
+| GET | `/owner/audit` | Owner | Activity log, newest first; `?from&to` (Asia/Manila dates, both included), `userId`, `page`, `size` (at most 200) (FR-038) |
+| GET | `/owner/outbox` | Owner | Sync status (planned, FR-039) |
+
+**Error codes**
+
+| Code | HTTP | When |
+|---|---|---|
+| VALIDATION_ERROR | 400 | One or more fields are invalid; `fieldErrors` names each field |
+| INVALID_DATES | 400 | Dates break FR-003 or the FR-018 date rule, or a date range ends before it starts |
+| BAD_REQUEST | 400 | The body is missing or malformed, or a value is refused by a database check |
+| UNAUTHORIZED | 401 | Not signed in, or the session has ended |
+| FORBIDDEN | 403 | The role may not use the endpoint (FR-044) |
+| NOT_FOUND, BOOKING_NOT_FOUND, ROOM_NOT_FOUND, PAYMENT_NOT_FOUND | 404 | The record does not exist (or, for a guest, is not the guest's own); ROOM_NOT_FOUND also for a deactivated room |
+| ROOM_NOT_AVAILABLE | 409 | The room has a PENDING, CONFIRMED or CHECKED_IN booking on one of the nights (FR-009) |
+| INVALID_STATUS | 409 | The action is not allowed in the booking's current status (Appendix C) |
+| REQUEST_EXPIRED | 409 | Confirming a request past its expiry time |
+| CANCEL_TOO_LATE | 409 | A guest cancels on or after the check-in date |
+| NOT_CHECK_IN_DAY | 409 | Check-in outside the check-in date to the day before check-out |
+| ROOM_STILL_OCCUPIED | 409 | Check-in while another guest is still checked in to the room |
+| UNPAID_BALANCE | 409 | Check-out with an unpaid balance and no confirmation; `details` gives balance, totalAmount and amountPaid (FR-024) |
+| ALREADY_VOIDED | 409 | Voiding a payment that is already voided (FR-029) |
+| DUPLICATE_REQUEST | 409 | A client request ID already used for another booking's payment, or saved at the same moment |
+| ROOM_NUMBER_TAKEN, ROOM_TYPE_NAME_TAKEN | 409 | The room number or room type name is already used (FR-059, FR-060) |
+| ROOM_HAS_UPCOMING_BOOKINGS | 409 | Deactivating a room with a checked-in guest or upcoming PENDING or CONFIRMED bookings (FR-059) |
+| EMAIL_TAKEN | 409 | The email already has an account (FR-071) |
+| CONCURRENT_CHANGE | 409 | Someone else changed the same data at the same moment, or the database broke a deadlock; trying again is safe |
+| CONFLICT | 409 | Any other conflict with existing data |
 
 **Open items**
 

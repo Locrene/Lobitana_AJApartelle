@@ -2,6 +2,7 @@ package edu.cit.lobitana.ajapartelle.common.error;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -9,6 +10,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -22,7 +24,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ApiError> handleApi(ApiException ex) {
-        return ResponseEntity.status(ex.getStatus()).body(new ApiError(ex.getCode(), ex.getMessage(), ex.getFieldErrors()));
+        return ResponseEntity.status(ex.getStatus())
+                .body(new ApiError(ex.getCode(), ex.getMessage(), ex.getFieldErrors(), ex.getDetails()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -37,11 +40,36 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(new ApiError("BAD_REQUEST", "Request body is missing or malformed."));
     }
 
-    /** Safety net: the unique index on LOWER(email) rejected a duplicate that slipped past the API check. */
+    /**
+     * Safety net for races the services cannot see: a database constraint refused the change.
+     * Mapped by constraint name, e.g. the email index → EMAIL_TAKEN, the booking overlap rule →
+     * ROOM_NOT_AVAILABLE (FR-009); unknown constraints get a generic 409 (or 400 for CHECK/NOT NULL).
+     */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiError> handleIntegrity(DataIntegrityViolationException ex) {
+        ConstraintErrors.Mapped mapped = ConstraintErrors.map(ex);
+        if (!"ROOM_NOT_AVAILABLE".equals(mapped.error().code()) && !"EMAIL_TAKEN".equals(mapped.error().code())) {
+            log.warn("Constraint violation: {}", ex.getMostSpecificCause().getMessage());
+        }
+        return ResponseEntity.status(mapped.status()).body(mapped.error());
+    }
+
+    /**
+     * Two changes collided in the database (deadlock or lock failure, e.g. PostgreSQL 40P01). Nothing was saved
+     * by the losing request; asking the user to try again is safe and gives the right answer on the retry.
+     */
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    public ResponseEntity<ApiError> handleConcurrency(ConcurrencyFailureException ex) {
+        log.warn("Concurrent change refused: {}", ex.getMostSpecificCause().getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new ApiError("EMAIL_TAKEN", "An account with this email already exists."));
+                .body(new ApiError("CONCURRENT_CHANGE", "Someone else changed this at the same moment. Please try again."));
+    }
+
+    /** A required query parameter, such as the check-in date of an availability search, is missing. */
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ApiError> handleMissingParam(MissingServletRequestParameterException ex) {
+        return ResponseEntity.badRequest().body(new ApiError("VALIDATION_ERROR", "Please correct the highlighted fields.",
+                Map.of(ex.getParameterName(), "This value is required.")));
     }
 
     @ExceptionHandler(AccessDeniedException.class)
