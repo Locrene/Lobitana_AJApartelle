@@ -9,15 +9,16 @@ export default function useDashboard(loader) {
   const { refresh } = useAuth();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    loader()
-      .then(setData)
-      .catch(async (err) => {
-        if (err.status === 401) { await refresh(); navigate('/login', { replace: true }); }
-        else if (err.status === 403) navigate('/unauthorized', { replace: true });
-        else setError(err.message);
-      });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const load = () => loader()
+    .then(setData)
+    .catch(async (err) => {
+      if (err.status === 401) { await refresh(); navigate('/login', { replace: true }); }
+      else if (err.status === 403) navigate('/unauthorized', { replace: true });
+      else setError(err.message);
+    });
 
-  return { data, error };
+  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // reload: the guest's My Bookings page refreshes its summary after a cancellation.
+  return { data, error, reload: load };
 }

@@ -3,6 +3,7 @@ import FormField from '../components/FormField';
 import Icon from '../components/Icon';
 import { staffAccountService } from '../services/authService';
 import { validateAccount } from '../services/validation';
+import InlineStatus from '../components/InlineStatus';
 
 const EMPTY = { fullName: '', email: '', mobileNumber: '', password: '' };
 
@@ -27,7 +28,7 @@ export default function StaffAccountsPage() {
     if (Object.keys(errs).length) return;
     try {
       const created = await staffAccountService.create(form);
-      setNotice(`Staff account created for ${created.email}.`);
+      setNotice(`${created.fullName || created.email} added`);
       setForm(EMPTY);
       load();
     } catch (err) {
@@ -46,9 +47,8 @@ export default function StaffAccountsPage() {
 
   return (
     <>
-      <div className="page-head"><h1>Staff Accounts</h1><p className="meta">Add front-desk staff and control who can sign in.</p></div>
+      <div className="page-head display"><h1>Staff Accounts</h1><p className="meta">Add front-desk staff and control who can sign in.</p></div>
       {message && <p className="alert">{message}</p>}
-      {notice && <p className="success">{notice}</p>}
       <div className="grid">
         <form className="card" onSubmit={onSubmit} noValidate>
           <h2 className="card-title"><span className="title-icon"><Icon name="user" /></span>Add staff account</h2>
@@ -56,7 +56,10 @@ export default function StaffAccountsPage() {
           <FormField label="Email" name="email" type="email" value={form.email} onChange={onChange} error={errors.email} />
           <FormField label="Mobile number" name="mobileNumber" value={form.mobileNumber} onChange={onChange} error={errors.mobileNumber} hint="11 digits, starting with 09." maxLength={11} />
           <FormField label="Temporary password" name="password" type="password" value={form.password} onChange={onChange} error={errors.password} autoComplete="new-password" />
-          <button type="submit">Add staff</button>
+          <div className="submit-row">
+            <button type="submit">Add staff</button>
+            <InlineStatus>{notice}</InlineStatus>
+          </div>
         </form>
         <section className="card">
           <h2 className="card-title"><span className="title-icon"><Icon name="users" /></span>Staff list<span className="count">{staff.length}</span></h2>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import FormField from '../components/FormField';
 import AuthBrand from '../components/AuthBrand';
 import { authService } from '../services/authService';
@@ -9,6 +9,7 @@ const EMPTY = { fullName: '', email: '', mobileNumber: '', password: '', confirm
 
 export default function RegisterPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
@@ -26,7 +27,8 @@ export default function RegisterPage() {
     setBusy(true);
     try {
       await authService.register(form);
-      navigate('/login', { replace: true, state: { registered: true } });
+      // Keep the page that asked for sign-in (e.g. a booking step), so sign-in returns there.
+      navigate('/login', { replace: true, state: { registered: true, from: location.state?.from } });
     } catch (err) {
       setErrors(err.fieldErrors || {});
       setMessage(err.message);
@@ -50,7 +52,7 @@ export default function RegisterPage() {
         <FormField label="Password" name="password" type="password" value={form.password} onChange={onChange} error={errors.password} autoComplete="new-password" />
         <FormField label="Confirm password" name="confirmPassword" type="password" value={form.confirmPassword} onChange={onChange} error={errors.confirmPassword} autoComplete="new-password" />
         <button type="submit" disabled={busy}>{busy ? 'Creating account...' : 'Create account'}</button>
-        <p className="auth-alt">Already have an account? <Link className="text-link" to="/login">Sign in</Link></p>
+        <p className="auth-alt">Already have an account? <Link className="text-link" to="/login" state={location.state}>Sign in</Link></p>
       </form>
     </main>
   );

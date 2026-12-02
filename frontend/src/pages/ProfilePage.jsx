@@ -8,6 +8,7 @@ import useFocusFirstError from '../components/useFocusFirstError';
 import { useAuth } from '../context/AuthContext';
 import { profileService } from '../services/authService';
 import { validatePasswordChange, validateProfile } from '../services/validation';
+import InlineStatus from '../components/InlineStatus';
 
 const ROLE_LABEL = { GUEST: 'Guest', STAFF: 'Front desk', OWNER: 'Owner' };
 const PASSWORD_HINT = '8 to 72 characters (fewer if you use emoji or accented letters), with at least one letter and one number. It must differ from your current password.';
@@ -57,7 +58,7 @@ function ProfileForm({ profile }) {
     async (values) => {
       const saved = await profileService.update(values);
       updateUser(saved);
-      return { values: { fullName: saved.fullName, mobileNumber: saved.mobileNumber }, done: 'Profile saved.' };
+      return { values: { fullName: saved.fullName, mobileNumber: saved.mobileNumber }, done: 'Profile saved' };
     },
   );
 
@@ -76,8 +77,10 @@ function ProfileForm({ profile }) {
       <FormField label="Full name" name="fullName" value={form.fullName} onChange={onChange} error={errors.fullName} autoComplete="name" />
       <FormField label="Mobile number" name="mobileNumber" value={form.mobileNumber} onChange={onChange} error={errors.mobileNumber} hint="11 digits, starting with 09." inputMode="numeric" maxLength={11} autoComplete="tel-national" />
       {message && <Notice tone="error" title="Your profile was not saved"><p>{message}</p></Notice>}
-      {notice && <Notice tone="success" title={notice} />}
-      <SubmitButton busy={busy} busyLabel="Saving...">Save profile</SubmitButton>
+      <div className="submit-row">
+        <SubmitButton busy={busy} busyLabel="Saving...">Save profile</SubmitButton>
+        <InlineStatus>{notice}</InlineStatus>
+      </div>
     </form>
   );
 }
@@ -109,8 +112,10 @@ function ChangePasswordForm() {
       <FormField label="Confirm new password" name="confirmPassword" type="password" value={form.confirmPassword} onChange={onChange} error={errors.confirmPassword} autoComplete="new-password" />
       {/* A rejected field (such as a wrong current password) is already shown under that field. */}
       {message && !Object.keys(errors).length && <Notice tone="error" title="Your password was not changed"><p>{message}</p></Notice>}
-      {notice && <Notice tone="success" title={notice} />}
-      <SubmitButton busy={busy} busyLabel="Saving...">Change password</SubmitButton>
+      <div className="submit-row">
+        <SubmitButton busy={busy} busyLabel="Saving...">Change password</SubmitButton>
+        <InlineStatus>{notice}</InlineStatus>
+      </div>
     </form>
   );
 }
@@ -128,7 +133,7 @@ export default function ProfilePage() {
 
   return (
     <>
-      <div className="page-head">
+      <div className="page-head display">
         <h1>My Profile</h1>
         <p className="meta">Update your contact details or change your password.</p>
       </div>

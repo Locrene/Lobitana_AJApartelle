@@ -10,13 +10,13 @@ function greeting(now) {
 }
 
 /** Dashboard greeting: today's date in Manila, the person's first name, and one next step to a page that exists. */
-export default function Welcome({ fullName, intro, next }) {
+export default function Welcome({ fullName, intro, next, display = false }) {
   const now = new Date();
   const date = new Intl.DateTimeFormat('en-PH', { timeZone: TZ, weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(now);
   const first = (fullName || '').trim().split(/\s+/)[0];
 
   return (
-    <section className="welcome">
+    <section className={display ? 'welcome display' : 'welcome'}>
       <div className="welcome-text">
         <h1>{greeting(now)}{first ? `, ${first}` : ''}</h1>
         <p className="welcome-date">{date}</p>
