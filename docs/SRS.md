@@ -2,10 +2,10 @@
 
 **IT342-G01 — Systems Integration and Architecture 1**
 
-**Project title:** AJ Apartelle: A Web and Mobile Booking and Operations Management System with Calendar and SMS Integration
+**Project title:** AJ Apartelle: A Web and Mobile Booking and Operations Management System with Calendar Integration
 **Prepared by:** Maria Loraine L. Lobitana
 **Date of submission:** November 5, 2026
-**Version:** 1.4 (see [Revision history](#revision-history))
+**Version:** 1.5 (see [Revision history](#revision-history))
 
 > This Markdown file is the **living copy** of the SRS. It is the source of truth for the project and must be kept in sync with the code. The submitted original is kept unchanged at [IT342_G01_Lobitana_MariaLoraine_AJApartelle_SRS.pdf](IT342_G01_Lobitana_MariaLoraine_AJApartelle_SRS.pdf). Diagrams are in [srs-figures/](srs-figures/).
 
@@ -21,6 +21,7 @@
 | 1.2 | 2026-11-15 | Maria Loraine L. Lobitana | Added NFR-26 (GitHub Actions CI/CD: build, test, lint, secret scan on every push and PR; merge blocked on failure; JAR/APK artifacts from `main`). Updated Table 3 (development tools) and Table 8 (Week 1) to reference it. Deployment to a hosting server is not covered yet. |
 | 1.3 | 2026-11-25 | Maria Loraine L. Lobitana | Added FR-071 (email-and-password registration and sign-in with bcrypt hashes, Feature 8, Must Have); amended FR-041 wording so it no longer forbids passwords for non-Google accounts. Updated Table 4 (Must Have 47, total 71), Section 3 intro, Feature 8 description, Table 7 (UC-01), Appendix D (SO4), Appendix E (`/auth/register`, `/auth/login`, `/auth/logout`, `/auth/me`) and the USERS ERD table (`password_hash`); Figure 1 marked out of date. Status: FR-045, FR-062, FR-071 → Completed; FR-061 → In progress (email-and-password path done; Google path not built); FR-041, FR-042, FR-043 → In progress (Google sign-in not built yet); NFR-26 → In progress (backend, web and secret-scan CI jobs exist; mobile job not built yet). Fixed revision-history authors and the link to the submitted PDF. Reworded NFR-07 (web JWT only in an httpOnly, SameSite=Strict cookie, Secure over HTTPS, never in localStorage or sessionStorage; mobile token in Expo SecureStore) with a new verification method; NFR-07 → In progress (web verified; mobile not built). Allowed email-and-password accounts (FR-071) wherever a Google account was required: SO4, core feature 8 (Section 1.5), Section 1.6 limitations, A-02, A-03, FR-061 wording, and the glossary entries Step and JWT. Added REVOKED_TOKENS (jti PK, expires_at; server-side sign-out, FR-046) to the ERD tables, Section 5.1 text, Table 6 note and Appendix D (SO4); Figure 1 still out of date. NFR-17, NFR-18 → Completed; FR-044 and FR-046 left Not started (only partly covered until all Appendix F capabilities and the mobile app exist). Reworded the NFR-26 trigger to every push to `main` and every pull request, to match the CI workflow (status unchanged). Aligned the remaining sign-in and token wording with FR-071 and NFR-07: Section 1.6 (Testing-mode limitation), Table 2 (Guest), D-01, Feature 2 description, Table 7 (UC-01 name), Figure 8 key points, Appendix B summary and Appendix E (web cookie, planned mobile Bearer header, open item for the backend filter); Figures 2, 3, 4, 5, 6, 8 and 9 marked out of date (no status changed). Added `mobile_number` (nullable, 09XXXXXXXXX) to the USERS ERD table to match migration V1. Set the primary key of the ten Figure 1 tables to `id` in the ERD tables and stated the key convention with its exceptions (REVOKED_TOKENS `jti`; seven descriptive foreign key names; no foreign key renamed). USERS: added `updated_at`, marked `google_sub` and `photo_url` as planned with FR-041, and noted that the same future migration makes `password_hash` nullable with a CHECK that non-staff users have a password or google_sub (V1 unchanged). Corrected the Figure 1 out-of-date note. Defined linking of a Google sign-in to an existing account by verified email, keeping the role (self-registered GUEST: password cleared and tokens invalidated; STAFF and OWNER: password kept; 409 for a different google_sub): FR-041, FR-043, Feature 8 description, Table 7 (UC-01), Figure 8 note and key points, Appendix E (`/auth/google`). PAYMENTS: added `voided_at`, `voided_by` and `void_reason` with a CHECK and audit note (FR-029, NFR-08); removed `voided` (voided_at IS NOT NULL means voided); updated Table 6 and the Figure 1 and 6 notes. Added USERS `token_version` (built in migration V2; FR-041 linking will use it to invalidate tokens), the FR-041 note on sign-in with a null password hash, the owner void endpoint (Appendix E) and voiding as an alternate flow of UC-12. Increment 2 (User Profile and Password Management): added FR-072 (view and edit own profile), FR-073 (change password), FR-074 (forgot password) and FR-075 (reset password), all Must Have, with UC-24, UC-25 and UC-26; updated Table 4 (Must Have 51, total 75), the Section 3 intro, core feature 8 (Section 1.5), the Feature 8 description, Table 7 and Appendices B, D, E and F; amended FR-045 so deactivation also increments `token_version`; added the PASSWORD_RESET_TOKENS table (migration V2) to the ERD tables and Table 6; added Gmail SMTP for password reset emails (Section 1.5, Table 1, Table 3, D-08) and its app password to NFR-06; extended the Appendix E error format (field errors, 405, 415, 500); marked Figures 1, 2, 3, 6 and 9 out of date for these additions. Status after verification: FR-072, FR-073, FR-074 and FR-075 → Completed; FR-045 re-verified with the amended wording and remains Completed. Added the password length rule (at least 8 characters, at most 72 UTF-8 bytes) to FR-071, FR-073 and FR-075; already implemented and tested, statuses unchanged. |
 | 1.4 | 2026-12-01 | Maria Loraine L. Lobitana | Increment 3 (Core System Features): rooms and rates, guest booking requests, the staff daily workflow, payments, expenses, the owner dashboard, the monthly summary, payment voids and the activity log. No requirement was added or removed; next free IDs stay FR-076, NFR-27, UC-27 and Table 4 is unchanged. Requirement wording (decisions of Increment 3): FR-003 (online requests start the next day or later; at most 90 nights; check-in at most 365 days ahead), FR-008 (YYMM = month of submission, NNNN restarts monthly), FR-010 (every 5 minutes and at start-up; system changes audited), FR-014 (requests past their expiry are not listed), FR-018 (rate rule; an unchanged check-in may stay in the past), FR-019 (staff cancel on any date, including no-shows), FR-021 (what each Today section lists), FR-022 (check-in window; not while another guest is checked in), FR-024 (409 UNPAID_BALANCE; record the payment and check out in one step), FR-025 (any status; confirm before marking an occupied room available), FR-026 (guest now, next arrival, counts), FR-027 (PHP 100,000 per payment; GCash reference 1 to 30 letters or digits; payments only for CONFIRMED, CHECKED_IN and CHECKED_OUT; client request ID), FR-029 (blank reason 400; repeat 409; paid flag recalculated), FR-031 and FR-032 (description up to 150 characters, active category, no future date, every staff member's entries), FR-035 and FR-036 (definitions of each figure; months 2000 to 2100), FR-038 (newest first, up to 200 per page, system changes), FR-059 (room number format; no deactivation with a checked-in guest or upcoming bookings), FR-060 (name, capacity 1 to 20, rate PHP 1.00 to 100,000.00, description up to 500 characters). ERD tables: ROOM_TYPES, ROOMS, BOOKINGS (rate of the booking, confirmation, cancellation, stay times, reason, checks, exclusion constraint `ex_bookings_room_dates`), PAYMENTS (checks, nullable client_request_id, no-delete trigger), EXPENSE_CATEGORIES (six seeded), EXPENSES (checks, no-delete trigger), AUDIT_LOG (nullable changed_by, actions, no-delete trigger) and the new BOOKING_REFERENCE_COUNTERS; OUTBOX_MESSAGES and SMS_LOG marked as not created yet; key convention and Table 6 updated (confirmed_by, cancelled_by; who records a booking); Figures 1, 6 and 10 marked out of date. Appendix C: cancellation, check-in, check-out, expiry and change-of-stay rules. Appendix E: request bodies, new endpoints (`/staff/dashboard`, `/staff/bookings`, `/staff/rooms`, `/staff/rooms/board`, GET `/bookings/{id}`, GET `/bookings/{id}/payments`, `/expense-categories`, GET and PUT on `/owner/rooms` and `/owner/room-types`), planned endpoints marked, the optional `details` field and the error-code table (including CONCURRENT_CHANGE). Status after verification: FR-001 to FR-003, FR-005 to FR-009, FR-011, FR-012, FR-014 to FR-019, FR-021 to FR-029, FR-031, FR-032, FR-035, FR-036, FR-038, FR-059, FR-060 → Completed; NFR-08, NFR-13 → Completed; FR-010 → In progress (decline SMS with FR-053); FR-044 → In progress (sync status, FR-039, not built); NFR-09 → In progress (mobile app not built); NFR-21 → In progress (calendar clause with FR-047). |
+| 1.5 | 2026-12-03 | Maria Loraine L. Lobitana | SMS dropped from the system (decision of 2026-12-03: Semaphore is a paid service and the project must run at zero cost). Project title changed to "AJ Apartelle: A Web and Mobile Booking and Operations Management System with Calendar Integration" (header and Section 1.1). Removed in v1.5, IDs kept and never reused: Feature 10 (SMS Notifications) with FR-052 to FR-058, SO6, UC-20, UC-23, D-03, D-04, the SMS_LOG table (never created) and Appendix G; added the status value "Removed" to the Section 3 legend. Table 4: Must Have 51 → 45, Could Have 5 → 4, new row "Removed in v1.5" 7, total 75 unchanged. SMS parts removed from other requirements and text: FR-010 (no decline SMS; the guest sees the expired request in the bookings list), FR-039 (sync status lists Google Calendar updates only), NFR-03, NFR-12 and NFR-23 (no paid service), Section 1.2, the general objective, Sections 1.5 and 1.6, Section 2.1 and Table 1 (Semaphore row removed), Tables 2 and 3, D-07, Section 3 intro, OUTBOX_MESSAGES (Google Calendar updates only; FR-047 to FR-051), Table 6 (SMS_LOG relationship removed), Section 5.2 (three external systems), Table 7 (UC-18 no longer lists FR-058), Sections 5.3 and 5.5 with the Figure 7 key points, Table 8 (Weeks 1 and 3), the glossary entries CONFIRMED and Outbox, Appendix B summary, Appendix C and Appendix D (SO6). Semaphore references removed. Gmail SMTP stated as an external system in Section 2.1 and the glossary; Table 3 notes that every external service is free. External systems kept: Google OAuth 2.0 (FR-041 to FR-043), Google Calendar API (FR-047 to FR-051) and Gmail SMTP (FR-074). Figures 1 to 10 may still show SMS elements; a note in Section 5 says they no longer apply. Status after verification: FR-010 → Completed (v1.5): expiry every 5 minutes and at start-up, audited as a system change, covered by the booking expiry integration tests. No other status changed. Next free IDs stay FR-076, NFR-27, UC-27. |
 
 <!-- Add a row for every change: bump the version (1.1, 1.2, …), list the IDs added/changed/removed. -->
 
@@ -43,7 +44,7 @@
 
 ### 1.1. Project Title
 
-AJ Apartelle: A Web and Mobile Booking and Operations Management System with Calendar and SMS Integration
+AJ Apartelle: A Web and Mobile Booking and Operations Management System with Calendar Integration
 
 ### 1.2. Project Background
 
@@ -55,7 +56,7 @@ The apartelle already has a simple booking and expense application, but it is ma
 
 - **What is the current problem or difficulty?** Booking, payment, and expense records are updated late or not at all because staff do not use the current application and do not consistently report check-ins, payments, and expenses. Room availability and financial figures therefore drift away from reality, which risks double bookings and inaccurate financial monitoring. Guests have no self-service way to check availability or book, and no confirmation or reminder, which leads to miscommunication and no-shows.
 - **Who experiences this problem?** The owner, who cannot rely on the data to make decisions; the front-desk staff, who find the current system hard to use; and the guests, who lack a convenient and reliable way to book.
-- **Why is a software system needed?** Only a shared, always-available system can make the front desk the place where data is recorded at the moment things happen. A guided interface lets non-technical staff record bookings, room status, payments, and expenses in a few taps; a database rule makes double bookings impossible; and integrations with Google sign-in, Google Calendar, and SMS deliver accurate information to the owner, staff, and guests automatically instead of relying on people to relay it.
+- **Why is a software system needed?** Only a shared, always-available system can make the front desk the place where data is recorded at the moment things happen. A guided interface lets non-technical staff record bookings, room status, payments, and expenses in a few taps; a database rule makes double bookings impossible; guests follow their requests in their own account; and integrations with Google sign-in and Google Calendar deliver accurate information to the owner, staff, and guests automatically instead of relying on people to relay it.
 
 ### 1.3. Problem Statement
 
@@ -69,7 +70,7 @@ The existing booking application also has scattered options and no clear workflo
 
 **General Objective**
 
-To develop a web and mobile booking and operations management system for AJ Apartelle that lets guests request bookings online, enables non-technical staff to record bookings, room status, payments, and expenses as they happen, and integrates Google OAuth 2.0, the Google Calendar API, and the Semaphore SMS API so that the owner, staff, and guests receive accurate and timely booking information. The target is that every booking, payment, and expense handled at the apartelle is recorded in the system on the day it happens.
+To develop a web and mobile booking and operations management system for AJ Apartelle that lets guests request bookings online, enables non-technical staff to record bookings, room status, payments, and expenses as they happen, and integrates Google OAuth 2.0 and the Google Calendar API (with password reset emails sent through Gmail SMTP) so that the owner, staff, and guests receive accurate and timely booking information. The target is that every booking, payment, and expense handled at the apartelle is recorded in the system on the day it happens.
 
 **Specific Objectives**
 
@@ -78,7 +79,7 @@ To develop a web and mobile booking and operations management system for AJ Apar
 3. **(SO3)** To develop an owner dashboard that shows current occupancy, income, and expenses, including every transaction recorded by staff up to the moment the dashboard loads, and generates a monthly summary report of bookings, income, and expenses.
 4. **(SO4)** To integrate Google OAuth 2.0 so that guests, staff, and the owner can sign in using Google accounts (or with an email address and password, FR-071) and can access only the features permitted by their assigned role.
 5. **(SO5)** To integrate the Google Calendar API so that every booking that is confirmed, modified, or cancelled is reflected on the apartelle's shared booking calendar within one minute, with each event holding only the minimum details staff need.
-6. **(SO6)** To integrate the Semaphore SMS API to send the guest a booking confirmation within one minute after staff confirm the booking, a decline notice within one minute after a request is declined, a check-in reminder one day before the scheduled arrival for bookings confirmed at least one day ahead, and a cancellation notice within one minute after a booking is cancelled.
+6. **(SO6)** *Removed in v1.5 (decision of 2026-12-03).* SO6 planned SMS notices to guests through the Semaphore SMS API. Semaphore is a paid service and the project must run at zero cost, so SMS was dropped (Section 1.6). Guests see the status of each request in their own bookings list (FR-011) instead.
 
 Terms such as "real-time availability", "step", "action", "Pending", "Confirmed", and "within one minute" are defined in [Appendix A](#81-appendix-a-glossary-and-definitions).
 
@@ -86,9 +87,9 @@ Terms such as "real-time availability", "step", "action", "Pending", "Confirmed"
 
 **Platforms.** A ReactJS web application used by guests (view rooms and request bookings) and by the owner (dashboard, reports, setup); a React Native mobile application for Android used by guests and by front-desk staff for daily operations. Both use the same Spring Boot REST API and PostgreSQL database, so data stays consistent across platforms.
 
-**Users covered.** Guests, front-desk staff, and the owner (administrator). Walk-in and phone guests do not need an account: staff record their booking, including their mobile number for SMS notices.
+**Users covered.** Guests, front-desk staff, and the owner (administrator). Walk-in and phone guests do not need an account: staff record their booking, including their mobile number so the front desk can contact them.
 
-**Core features (11):**
+**Core features (11; feature 10 was removed in v1.5):**
 
 1. Room listing with rates, details, and a real-time availability calendar
 2. Online booking requests with automatic prevention of overlapping bookings and automatic decline of requests not acted on within 24 hours
@@ -99,10 +100,10 @@ Terms such as "real-time availability", "step", "action", "Pending", "Confirmed"
 7. Owner dashboard for occupancy, income, and expenses, with monthly summary reports
 8. Role-based access for guests, staff, and owner using Google sign-in or an email address and password (FR-071), with self-service profile and password management (FR-072 to FR-075)
 9. Automatic synchronization of confirmed bookings to the shared Google Calendar
-10. SMS booking confirmations, decline notices, check-in reminders, and cancellation notices
+10. *Removed in v1.5:* SMS notifications (see Section 3.10)
 11. Owner management of rooms, room rates, and staff accounts (add, edit, deactivate)
 
-**External systems.** Google OAuth 2.0 (sign-in), Google Calendar API (shared booking calendar), Semaphore SMS API (text messages to guests), and Gmail SMTP (password reset emails, FR-074). The database, backend, web frontend, and mobile frontend form the base of the system and are not counted as external systems.
+**External systems.** Google OAuth 2.0 (sign-in), Google Calendar API (shared booking calendar), and Gmail SMTP (password reset emails, FR-074). The Semaphore SMS API was removed in v1.5. The database, backend, web frontend, and mobile frontend form the base of the system and are not counted as external systems.
 
 ### 1.6. Limitations of the Project
 
@@ -113,7 +114,7 @@ Terms such as "real-time availability", "step", "action", "Pending", "Confirmed"
 - Android only. The mobile application is distributed as an installation file (APK); there is no iOS version and no Play Store or App Store listing.
 - Online guests must have a Google account or an email address and password (FR-071) to sign in and book. Guests without an account can still book by phone or walk-in.
 - An internet connection is required for most actions. Only the staff mobile app tolerates short outages: it queues payment and expense entries and shows the last loaded screens read-only (FR-069, FR-070). Bookings, confirmations, check-ins, and check-outs need a connection so the overlap rule and room status stay correct.
-- SMS delivery depends on Semaphore and the mobile networks, and each message uses a paid credit (about PHP 0.56 per 160-character message).
+- No SMS or other text-message notices (removed in v1.5, because SMS gateways such as Semaphore charge for every message and the project must run at zero cost). Online guests follow their requests in their bookings list; staff call walk-in and phone guests when needed.
 - While the Google OAuth consent screen is in Testing mode, only listed test accounts can sign in with Google (email-and-password sign-in under FR-071 is not affected); the app must be published before public use.
 
 ---
@@ -124,7 +125,7 @@ Terms such as "real-time availability", "step", "action", "Pending", "Confirmed"
 
 AJ Apartelle Booking and Operations Management System is a new, multi-platform system: a ReactJS web application and a React Native Android application, both served by one Spring Boot REST API and one PostgreSQL database. It replaces the owner-maintained booking application and the current practice of booking by phone call or message.
 
-The system follows a **client-server architecture**. Inside the backend it uses a **layered design** (controllers, services, repositories) organized as a **modular monolith**, and it uses **event-driven handling** for the external integrations: booking changes write records to an outbox table, and a background worker sends them to Google Calendar and Semaphore and retries failures, so an outage of an external service never blocks or loses a booking. The architecture diagram is in [Appendix B](#82-appendix-b-system-architecture-diagram).
+The system follows a **client-server architecture**. Inside the backend it uses a **layered design** (controllers, services, repositories) organized as a **modular monolith**, and it uses **event-driven handling** for the external integrations: booking changes write records to an outbox table, and a background worker sends them to Google Calendar and retries failures, so an outage of Google Calendar never blocks or loses a booking. Password reset emails go to Gmail SMTP from a background task after commit, without the outbox (D-08). The architecture diagram is in [Appendix B](#82-appendix-b-system-architecture-diagram).
 
 **Table 1. External interfaces of the system**
 
@@ -133,7 +134,6 @@ The system follows a **client-server architecture**. Inside the backend it uses 
 | Web and mobile apps to backend | REST/JSON over HTTPS, JWT | Rooms, bookings, payments, expenses, reports | Two-way |
 | Google OAuth 2.0 | OpenID Connect / OAuth 2.0 | Google ID token: name, email, photo, Google account ID | Google to system |
 | Google Calendar API | REST, service account | Event: room, guest first name and last initial, dates, reference | System to Google |
-| Semaphore SMS API | REST (HTTPS POST) | Mobile number, message text; message ID and status back | System to Semaphore |
 | Gmail SMTP | SMTP with STARTTLS (port 587) | Email address, first name, password reset link | System to Gmail |
 | PostgreSQL | JDBC (Spring Data JPA) | All system data, outbox, audit log | Two-way |
 
@@ -143,10 +143,10 @@ The system follows a **client-server architecture**. Inside the backend it uses 
 
 | User | Characteristics | Platform | Main tasks |
 |---|---|---|---|
-| Guest | Members of the public of any age; familiar with smartphones and with signing in by Google account or by email and password (FR-071); may book once or occasionally; often reads SMS rather than email. | Web, Android | View rooms and availability, request bookings, view and cancel own bookings |
+| Guest | Members of the public of any age; familiar with smartphones and with signing in by Google account or by email and password (FR-071); may book once or occasionally. | Web, Android | View rooms and availability, request bookings, view and cancel own bookings |
 | Front-desk Staff | Non-technical employees; use a smartphone daily for calls and messaging but avoid complex applications; work in shifts and are often interrupted by guests. | Android (primary) | Confirm or decline requests, record walk-ins, check in and out, update room status, record payments and expenses |
 | Owner (Administrator) | Business owner; comfortable with web applications; often away from the property and needs accurate figures remotely. | Web (primary), Android | Monitor dashboard and reports, manage rooms, rates, staff accounts, review activity log; can also do any staff task |
-| Scheduler (time) | Not a person: the system clock that triggers automatic jobs. | Backend | Expire unanswered requests, send check-in reminders, retry failed calendar and SMS updates |
+| Scheduler (time) | Not a person: the system clock that triggers automatic jobs. | Backend | Expire unanswered requests, retry failed calendar updates |
 
 ### 2.3. Operating Environment
 
@@ -158,7 +158,7 @@ The system follows a **client-server architecture**. Inside the backend it uses 
 | Web client | Latest two versions of Google Chrome, Microsoft Edge, Mozilla Firefox, or Safari on a desktop, laptop, tablet, or phone (screen width 360 px or more). |
 | Backend server | Java 21 (JDK), Spring Boot 3 (Spring Web, Spring Data JPA, Spring Security, Validation); at least 1 vCPU and 1 GB RAM; HTTPS endpoint. |
 | Database | PostgreSQL 16 with the btree_gist extension; Docker container for development; Supabase free tier (used as plain PostgreSQL) for the shared demo database; schema managed by Flyway. |
-| External services | Google Cloud project with OAuth 2.0 client IDs (web and Android) and the Google Calendar API enabled with a service account; Semaphore account with prepaid credits and an approved sender name; Gmail account with an app password for SMTP. |
+| External services | Google Cloud project with OAuth 2.0 client IDs (web and Android) and the Google Calendar API enabled with a service account; Gmail account with an app password for SMTP (password reset emails, FR-074). All are free. |
 | Development tools | IntelliJ IDEA or VS Code, Android Studio emulator, Node.js LTS, Git and GitHub with GitHub Actions for CI/CD (NFR-26), Swagger UI (springdoc-openapi), Postman, Figma for UI prototypes, JUnit 5 and Mockito for testing. |
 
 ### 2.4. Assumptions and Dependencies
@@ -177,18 +177,18 @@ The system follows a **client-server architecture**. Inside the backend it uses 
 
 - **D-01** Google OAuth 2.0 / Google Identity Services must be available, and the OAuth consent screen and client IDs must be configured, for Google sign-in; email-and-password sign-in (FR-071) does not depend on them.
 - **D-02** The Google Calendar API must be enabled, and the service account must have permission to make changes to the shared calendar.
-- **D-03** A Semaphore account with enough prepaid credits and an approved sender name (approval can take up to 5 business days) is required before any SMS can be sent.
-- **D-04** SMS delivery depends on the Philippine mobile networks (Globe, Smart, DITO), which are outside the system's control.
+- **D-03** *Removed in v1.5* (was: a Semaphore account with prepaid credits for SMS).
+- **D-04** *Removed in v1.5* (was: SMS delivery through the Philippine mobile networks).
 - **D-05** The shared database uses the Supabase free tier, which pauses a project after a period without incoming requests. No keep-alive (heartbeat) is used; if the project has been paused, it is resumed from the Supabase dashboard before each laboratory session or demo, which takes a few minutes. Data is kept while a project is paused.
 - **D-06** The system depends on open-source frameworks: Spring Boot, ReactJS, React Native (Expo), and PostgreSQL.
-- **D-07** During development the backend runs only during laboratory sessions; for the pilot and the final demo it runs continuously. Scheduled jobs (request expiry, check-in reminders, calendar and SMS retries) run only while the backend is on, and on startup they immediately process anything that became due while it was off.
+- **D-07** During development the backend runs only during laboratory sessions; for the pilot and the final demo it runs continuously. Scheduled jobs (request expiry and calendar retries) run only while the backend is on, and on startup they immediately process anything that became due while it was off.
 - **D-08** Gmail SMTP (free) must be reachable, and a Gmail app password must be configured, for password reset emails (FR-074). These emails are sent in the background after the token is saved and do not use the outbox, because the outbox would have to store the raw token; if sending fails, the user requests a new link. Sign-in, profile and change password do not depend on it.
 
 ---
 
 ## 3. System Features and Functional Requirements
 
-This section describes the eleven major features of the system and their functional requirements. Every requirement has a unique identifier (FR-001 to FR-075; FR-069 and FR-070 were added to Feature 4 after the initial numbering, and FR-071 to FR-075 were added to Feature 8 in v1.3) and a priority using the MoSCoW method:
+This section describes the eleven major features of the system and their functional requirements; Feature 10 (SMS Notifications) was removed in v1.5 and its IDs are kept but not reused. Every requirement has a unique identifier (FR-001 to FR-075; FR-069 and FR-070 were added to Feature 4 after the initial numbering, and FR-071 to FR-075 were added to Feature 8 in v1.3) and a priority using the MoSCoW method:
 
 - **Must Have:** essential functionality; the system is not acceptable without it.
 - **Should Have:** important but not critical; included if time allows within the schedule.
@@ -200,15 +200,17 @@ This section describes the eleven major features of the system and their functio
 - **Not started:** no work done yet.
 - **In progress:** partly built, or built but not yet verified.
 - **Completed:** fully implemented and verified (tested or walked through against the requirement text). Optionally followed by the version that completed it, for example *Completed (v1.3)*.
+- **Removed:** dropped from the scope in the version shown, for example *Removed in v1.5*. The ID is kept and never reused or renumbered.
 
 **Table 4. Functional requirements by MoSCoW priority**
 
 | Priority | Count |
 |---|---|
-| Must Have | 51 |
+| Must Have | 45 |
 | Should Have | 13 |
-| Could Have | 5 |
+| Could Have | 4 |
 | Won't Have | 6 |
+| Removed in v1.5 (FR-052 to FR-058: six Must Have, one Could Have) | 7 |
 | **Total** | **75** |
 
 ### 3.1. Feature 1: Room Listing and Availability
@@ -233,7 +235,7 @@ This section describes the eleven major features of the system and their functio
 | FR-007 | The system shall require the guest's full name and a Philippine mobile number in the format 09XXXXXXXXX (11 digits) and shall reject any other format with an error message. | Must Have | Completed (v1.4) |
 | FR-008 | The system shall save each online request with status PENDING, a unique booking reference (format AJ-YYMM-NNNN), and an expiry time equal to 24 hours after submission or the start of the check-in date, whichever comes first. YYMM is the year and month of submission (Asia/Manila) and NNNN restarts at 0001 every month; a refused request does not use up a number. | Must Have | Completed (v1.4) |
 | FR-009 | The system shall prevent, at the database level, any two PENDING, CONFIRMED, or CHECKED_IN bookings for the same room from having overlapping dates; when a conflict occurs, nothing is saved and the user is told the room is no longer available. | Must Have | Completed (v1.4) |
-| FR-010 | The system shall change every PENDING booking whose expiry time has passed to EXPIRED within 15 minutes and shall queue a decline SMS to the guest. The check runs every 5 minutes and once at start-up, and each expiry is written to the audit log as a change made by the system. | Must Have | In progress (expiry built and verified; the decline SMS is added with FR-053) |
+| FR-010 | The system shall change every PENDING booking whose expiry time has passed to EXPIRED within 15 minutes. The check runs every 5 minutes and once at start-up, and each expiry is written to the audit log as a change made by the system. The guest sees the request as expired in his or her bookings list (FR-011). | Must Have | Completed (v1.5) |
 | FR-011 | The system shall allow a guest to view a list of his or her own bookings showing reference, room, dates, status, total amount, and amount paid. | Must Have | Completed (v1.4) |
 | FR-012 | The system shall allow a guest to cancel his or her own PENDING or CONFIRMED booking before the check-in date, changing its status to CANCELLED. | Must Have | Completed (v1.4) |
 | FR-013 | The system shall allow a guest to add an optional note of up to 250 characters to a booking request (for example, estimated arrival time). | Could Have | Not started |
@@ -299,7 +301,7 @@ This section describes the eleven major features of the system and their functio
 | FR-036 | The system shall generate a monthly summary for a selected month showing bookings by status and source, nights sold, occupancy rate (%), income by payment method, expenses by category, and net income. Bookings by status and source are the bookings whose check-in date is in the month; nights sold are the nights inside the month (clipped at its first and last day) of CONFIRMED, CHECKED_IN and CHECKED_OUT bookings; occupancy rate = nights sold ÷ (active rooms × days in the month); income by payment method is the non-voided payments received in the month (Asia/Manila); expenses by category are those dated in the month; net income = income − expenses. A month from the years 2000 to 2100 can be chosen. | Must Have | Completed (v1.4) |
 | FR-037 | The system shall show a chart of daily income and expenses for the last 30 days. | Should Have | Not started |
 | FR-038 | The system shall show the owner an activity log of every create and update on bookings, payments, and expenses, with the staff member, date and time, and old and new values, filterable by date range and staff member. Entries are listed newest first, at most 200 per page; changes made by the system (FR-010) are shown as System. | Should Have | Completed (v1.4) |
-| FR-039 | The system shall show the owner a sync status page listing Google Calendar and SMS updates with their status (PENDING, SENT, FAILED) and number of attempts. | Should Have | Not started |
+| FR-039 | The system shall show the owner a sync status page listing Google Calendar updates with their status (PENDING, SENT, FAILED) and number of attempts. | Should Have | Not started |
 | FR-040 | The system shall export the monthly summary as a PDF file. | Could Have | Not started |
 
 ### 3.8. Feature 8: Google Sign-In and Role-Based Access
@@ -334,19 +336,19 @@ This section describes the eleven major features of the system and their functio
 | FR-050 | The system shall not place mobile numbers, email addresses, or payment details on calendar events. | Must Have | Not started |
 | FR-051 | If a Google Calendar call fails, the system shall keep the booking saved, retry the update every 5 minutes for up to 24 hours, and then mark it FAILED and show it to the owner. | Must Have | Not started |
 
-### 3.10. Feature 10: SMS Notifications
+### 3.10. Feature 10: SMS Notifications (removed in v1.5)
 
-**Description:** Sends guests text messages through the Semaphore SMS API so they receive confirmations, decline notices, reminders, and cancellation notices even without mobile data. Supports SO6. Use cases: UC-20, UC-23.
+**Description:** *Removed in v1.5 (decision of 2026-12-03).* This feature planned text messages to guests through the Semaphore SMS API (confirmations, decline notices, reminders and cancellation notices). Semaphore is a paid service and the project must run at zero cost, so the feature was dropped before any of it was built. Guests follow their requests in their bookings list (FR-011). The IDs below are kept for traceability and are never reused. Supported SO6 (removed). Use cases: UC-20, UC-23 (removed).
 
-| ID | Requirement | Priority | Status |
+| ID | Requirement (as planned before removal) | Priority | Status |
 |---|---|---|---|
-| FR-052 | The system shall send the guest a booking confirmation SMS containing the booking reference, room, and dates within one minute after a booking becomes CONFIRMED. | Must Have | Not started |
-| FR-053 | The system shall send a decline notice SMS within one minute after a request becomes DECLINED or EXPIRED. | Must Have | Not started |
-| FR-054 | The system shall send a cancellation notice SMS within one minute after a booking becomes CANCELLED. | Must Have | Not started |
-| FR-055 | Every day at 9:00 AM (Asia/Manila), the system shall send a check-in reminder SMS for each CONFIRMED booking arriving the next day that was confirmed at least one day before arrival. | Must Have | Not started |
-| FR-056 | The system shall keep each SMS within 160 characters and shall log every send with the booking, mobile number, message type, Semaphore message ID, and status. | Must Have | Not started |
-| FR-057 | If an SMS fails, the system shall retry every 5 minutes for up to 24 hours and shall never send the same message for the same booking event twice once it is marked SENT. | Must Have | Not started |
-| FR-058 | The system shall allow the owner to resend a FAILED SMS from the sync status page. | Could Have | Not started |
+| FR-052 | Send the guest a booking confirmation SMS within one minute after a booking becomes CONFIRMED. | — (was Must Have) | Removed in v1.5 |
+| FR-053 | Send a decline notice SMS within one minute after a request becomes DECLINED or EXPIRED. | — (was Must Have) | Removed in v1.5 |
+| FR-054 | Send a cancellation notice SMS within one minute after a booking becomes CANCELLED. | — (was Must Have) | Removed in v1.5 |
+| FR-055 | Send a check-in reminder SMS at 9:00 AM for each CONFIRMED booking arriving the next day. | — (was Must Have) | Removed in v1.5 |
+| FR-056 | Keep each SMS within 160 characters and log every send. | — (was Must Have) | Removed in v1.5 |
+| FR-057 | Retry a failed SMS every 5 minutes for up to 24 hours, never sending the same message twice. | — (was Must Have) | Removed in v1.5 |
+| FR-058 | Let the owner resend a FAILED SMS from the sync status page. | — (was Could Have) | Removed in v1.5 |
 
 ### 3.11. Feature 11: Owner Management of Rooms, Rates, and Staff Accounts
 
@@ -384,7 +386,7 @@ The quality requirements below are measurable or verifiable. The last column sta
 |---|---|---|---|---|
 | NFR-01 | Performance | Room availability search, the staff Today screen, and the owner dashboard return results within 3 seconds for 95% of requests with up to 20 concurrent users on a 10 Mbps connection. | Load test (k6 or JMeter) | Not started |
 | NFR-02 | Performance | The booking submission endpoint responds within 2 seconds of server processing time for 95% of requests. | Load test, server logs | Not started |
-| NFR-03 | Performance | Google Calendar events and SMS messages are sent within 60 seconds after the booking change is saved in at least 95% of cases when the external services are available. | Compare saved time with sent time in outbox and SMS logs | Not started |
+| NFR-03 | Performance | Google Calendar events are created, updated or deleted within 60 seconds after the booking change is saved in at least 95% of cases when Google Calendar is available. | Compare saved time with sent time in the outbox | Not started |
 | NFR-04 | Security | All traffic between clients, backend, and external APIs uses HTTPS (TLS 1.2 or later). | Inspect endpoints and certificates | Not started |
 | NFR-05 | Security | Role permissions are enforced by the backend, not only hidden in the user interface; every endpoint returns HTTP 403 for roles not allowed by Appendix F. | Automated API tests per role | Not started |
 | NFR-06 | Security | API keys, the Google service account key, the Gmail SMTP app password, and the JWT secret are stored only in environment variables and never committed to the Git repository. | Repository secret scan, code review | Not started |
@@ -393,7 +395,7 @@ The quality requirements below are measurable or verifiable. The last column sta
 | NFR-09 | Usability | A guest completes a booking request in no more than three steps after sign-in; staff complete check-in, check-out, payment recording, and expense entry in no more than three actions each. | Task walkthrough counting steps and actions | In progress (web walkthrough verified: guest booking 3 steps, each staff task 1 to 3 actions; the staff mobile app is not built) |
 | NFR-10 | Usability | At least 4 of 5 first-time staff test users complete a check-in without help within 2 minutes. | Usability test with 5 participants | Not started |
 | NFR-11 | Usability | Mobile tap targets are at least 48 dp, body text is at least 14 sp, and labels use plain English words without technical terms. | Design review of Figma prototype and app | Not started |
-| NFR-12 | Reliability | A failed Google Calendar or Semaphore call never blocks, delays, or rolls back a booking; the update is retried every 5 minutes for up to 24 hours. After the backend restarts, overdue expiries, reminders, and retries are processed within 5 minutes. | Fault test with external API disabled; restart test | Not started |
+| NFR-12 | Reliability | A failed Google Calendar call never blocks, delays, or rolls back a booking; the update is retried every 5 minutes for up to 24 hours. After the backend restarts, overdue expiries and retries are processed within 5 minutes. | Fault test with external API disabled; restart test | Not started |
 | NFR-13 | Reliability | When 10 requests for the same room and overlapping dates are sent at the same time, exactly one is saved and the other nine are rejected. | Concurrency test | Completed (v1.4) |
 | NFR-14 | Reliability | The database is backed up daily with pg_dump and the last 7 backups are kept; a backup can be restored to a test database in under 30 minutes. | Restore drill | Not started |
 | NFR-15 | Availability | The backend is available at least 99% of the time between 6:00 AM and 11:00 PM during a 2-week pilot. Before the pilot and the demo, the free-tier database is checked and resumed if it was paused (D-05). | Uptime monitor | Not started |
@@ -404,7 +406,7 @@ The quality requirements below are measurable or verifiable. The last column sta
 | NFR-20 | Compatibility | The web application works on the two latest versions of Chrome, Edge, Firefox, and Safari and adapts to screen widths from 360 px. | Cross-browser test | Not started |
 | NFR-21 | Compliance | Guest personal data is handled according to the Data Privacy Act of 2012 (RA 10173): only name, email, and mobile number are collected; a privacy notice is shown before a booking is submitted; personal data is visible only to staff and the owner; calendar events hold no contact details. | Privacy checklist review | In progress (only name, email and mobile number are collected; the privacy notice is shown before submission; personal data is visible only to staff and the owner through role checks; the calendar clause is verified when FR-047 creates events) |
 | NFR-22 | Capacity | The system supports at least 50 rooms and 10,000 bookings while still meeting NFR-01. | Load test with seeded data | Not started |
-| NFR-23 | Cost | All integrations run within free tiers except Semaphore SMS credits; each SMS fits in one 160-character credit. | Review of accounts and message templates | Not started |
+| NFR-23 | Cost | All integrations (Google OAuth 2.0, Google Calendar API, Gmail SMTP) run within free tiers; the system uses no paid service (SMS was removed in v1.5 for this reason). | Review of accounts | Not started |
 | NFR-24 | Portability | The backend runs as a single executable JAR (or Docker image) configured only through environment variables, so it can move between hosts without code changes. | Deployment test on a second machine | Not started |
 | NFR-25 | Reliability | No offline entry is lost or saved twice: when 10 payments and expenses are entered with the phone in airplane mode and the connection is then restored, all 10 appear on the server exactly once within 1 minute. | Airplane-mode test on Android | Not started |
 | NFR-26 | Maintainability | The GitHub repository runs a GitHub Actions pipeline on every push to `main` and every pull request that builds and tests the backend (JUnit with the JaCoCo report), lints and builds the web app, lints and type-checks the mobile app, and scans for committed secrets; a pull request cannot be merged into `main` unless the pipeline passes. Every push to `main` also produces downloadable build artifacts: the backend JAR (or Docker image) and the Android APK. | Inspect workflow runs for one failing and one passing pull request; download the artifacts from a `main` run | In progress |
@@ -415,6 +417,8 @@ The quality requirements below are measurable or verifiable. The last column sta
 
 The diagrams below use the same names for entities, use cases, statuses, and classes as Sections 3 and 4, so each functional requirement can be traced to a use case, a table, and a class. Appendix D gives the full traceability matrix.
 
+*As of v1.5, SMS was removed (Feature 10, FR-052 to FR-058, UC-20, UC-23, the SMS_LOG table and the Semaphore SMS API). Any SMS element still drawn in Figures 1 to 10 no longer applies; the tables and text in this document are current.*
+
 ### 5.1. Entity Relationship Diagram
 
 Figure 1 shows the ten database tables in Crow's Foot notation; the ERD tables below also list REVOKED_TOKENS and PASSWORD_RESET_TOKENS, added in v1.3, and BOOKING_REFERENCE_COUNTERS, added in v1.4. Each table lists its attributes with data types; PK marks primary keys, FK foreign keys, and UK unique keys. Bookings that overlap for the same room are blocked by a PostgreSQL exclusion constraint on (room_id, date range) for PENDING, CONFIRMED, and CHECKED_IN bookings.
@@ -423,7 +427,7 @@ Figure 1 shows the ten database tables in Crow's Foot notation; the ERD tables b
 
 *Figure 1. Entity Relationship Diagram of the AJ Apartelle system (Crow's Foot notation: `||` exactly one, `o|` zero or one, `o<` zero or many, `|<` one or many).*
 
-*Out of date as of v1.3: Figure 1 shows the old primary key names (now `id` in all ten of its tables); does not show `USERS.mobile_number`, `USERS.password_hash` (FR-071), `USERS.updated_at` or the REVOKED_TOKENS table (FR-046); does not show `PAYMENTS.voided_at`, `voided_by`, `void_reason` or the voids relationship from USERS to PAYMENTS (FR-029); does not show `USERS.token_version` or the PASSWORD_RESET_TOKENS table and its relationship to USERS (FR-073 to FR-075); still shows the removed `PAYMENTS.voided`; and does not mark `USERS.google_sub` and `USERS.photo_url` as planned (FR-041). The ERD tables below give the current design; of these, migration V1 creates USERS (without the planned changes) and REVOKED_TOKENS, and migration V2 adds `USERS.token_version` and PASSWORD_RESET_TOKENS. As of v1.4 Figure 1 also does not show the Increment 3 columns, checks and constraints listed below, the BOOKING_REFERENCE_COUNTERS table, the nullable `AUDIT_LOG.changed_by`, or the relationships for confirming and cancelling bookings. Migration V3 creates ROOM_TYPES and ROOMS (and enables btree_gist), V4 creates BOOKINGS, BOOKING_REFERENCE_COUNTERS and AUDIT_LOG, and V5 creates PAYMENTS, EXPENSE_CATEGORIES and EXPENSES; OUTBOX_MESSAGES and SMS_LOG are not created yet (planned with FR-047 to FR-058).*
+*Out of date as of v1.3: Figure 1 shows the old primary key names (now `id` in all ten of its tables); does not show `USERS.mobile_number`, `USERS.password_hash` (FR-071), `USERS.updated_at` or the REVOKED_TOKENS table (FR-046); does not show `PAYMENTS.voided_at`, `voided_by`, `void_reason` or the voids relationship from USERS to PAYMENTS (FR-029); does not show `USERS.token_version` or the PASSWORD_RESET_TOKENS table and its relationship to USERS (FR-073 to FR-075); still shows the removed `PAYMENTS.voided`; and does not mark `USERS.google_sub` and `USERS.photo_url` as planned (FR-041). The ERD tables below give the current design; of these, migration V1 creates USERS (without the planned changes) and REVOKED_TOKENS, and migration V2 adds `USERS.token_version` and PASSWORD_RESET_TOKENS. As of v1.4 Figure 1 also does not show the Increment 3 columns, checks and constraints listed below, the BOOKING_REFERENCE_COUNTERS table, the nullable `AUDIT_LOG.changed_by`, or the relationships for confirming and cancelling bookings. Migration V3 creates ROOM_TYPES and ROOMS (and enables btree_gist), V4 creates BOOKINGS, BOOKING_REFERENCE_COUNTERS and AUDIT_LOG, and V5 creates PAYMENTS, EXPENSE_CATEGORIES and EXPENSES; OUTBOX_MESSAGES is not created yet (planned with FR-047 to FR-051). As of v1.5 Figure 1 still shows SMS_LOG, which was removed with Feature 10 and was never created.*
 
 **ERD tables (transcribed from Figure 1)**
 
@@ -439,8 +443,8 @@ Key convention: each table's primary key is `id`, and foreign keys are `<table>_
 | EXPENSES | PK id bigint · FK category_id bigint · UK client_request_id varchar (null) · amount numeric(10,2) (CHECK > 0) · description varchar(150) (CHECK not blank) · expense_date date · receipt_photo_url varchar (null, FR-034) · FK recorded_by bigint · recorded_at timestamptz. Expenses are never deleted (database trigger refuses DELETE and TRUNCATE). Migration V5. |
 | USERS | PK id bigint · UK google_sub varchar (planned, added with FR-041) · UK email varchar · full_name varchar · mobile_number varchar(11) (nullable, format 09XXXXXXXXX) · photo_url varchar (planned, added with FR-041) · password_hash varchar (NOT NULL in V1; becomes nullable for Google-only and pre-added staff accounts in the same future FR-041 migration, with CHECK (role = 'STAFF' OR password_hash IS NOT NULL OR google_sub IS NOT NULL); staff pre-added without a password can sign in only once Google links their account) · role varchar · active boolean · created_at timestamptz · updated_at timestamptz (NOT NULL) · token_version int (NOT NULL DEFAULT 0, migration V2; copied to the JWT claim `tv`, and the authentication filter rejects a token whose `tv` differs; incremented on password change, password reset and deactivation, and later by FR-041 linking) |
 | AUDIT_LOG | PK id bigint · entity varchar (BOOKING, PAYMENT or EXPENSE) · entity_id bigint · action varchar (CREATE, CONFIRM, DECLINE, CANCEL, EXPIRE, CHECK_IN, CHECK_OUT, CHANGE, PAID, VOID) · FK changed_by bigint (null when the system made the change, FR-010) · changed_at timestamptz · old_value jsonb (null for CREATE) · new_value jsonb. Written in the same transaction as the change; a database trigger refuses DELETE and TRUNCATE. Migration V4. |
-| OUTBOX_MESSAGES | PK id bigint · FK booking_id bigint · type varchar · payload jsonb · status varchar · attempts int · next_attempt_at timestamptz · last_error text. Planned with FR-047 to FR-057; not created yet. |
-| SMS_LOG | PK id bigint · FK booking_id bigint · mobile varchar · message_type varchar · semaphore_message_id varchar · status varchar · sent_at timestamptz. Planned with FR-052 to FR-058; not created yet. |
+| OUTBOX_MESSAGES | PK id bigint · FK booking_id bigint · type varchar · payload jsonb · status varchar · attempts int · next_attempt_at timestamptz · last_error text. Holds Google Calendar updates only. Planned with FR-047 to FR-051; not created yet. |
+| SMS_LOG | *Removed in v1.5* with Feature 10 (FR-052 to FR-058); never created. |
 | REVOKED_TOKENS | PK jti varchar(64) · expires_at timestamptz. Server-side sign-out (FR-046): the id (jti) of a signed-out JWT is stored here and rejected until the token would have expired; expired rows are purged hourly. No foreign keys. |
 | PASSWORD_RESET_TOKENS | PK id bigint · FK user_id bigint (NOT NULL, references users.id) · UK token_hash varchar(64) (SHA-256 in hex; the raw token is never stored) · expires_at timestamptz (NOT NULL) · used_at timestamptz (null; set when the token is used or invalidated) · created_at timestamptz (NOT NULL; counted for the hourly limit). Created by migration V2; rows are purged one day after they expire (FR-074, FR-075). |
 | BOOKING_REFERENCE_COUNTERS | PK year_month char(4) (YYMM, Asia/Manila) · last_number int. Holds the last NNNN used in AJ-YYMM-NNNN (FR-008); incremented in the booking's own transaction, so a refused booking does not use up a number. No foreign keys. Migration V4. |
@@ -459,8 +463,7 @@ Key convention: each table's primary key is `id`, and foreign keys are `<table>_
 | USERS (staff) | receives | PAYMENTS | Each payment is received by exactly one staff user (1 to 0..N). |
 | EXPENSE_CATEGORIES | groups | EXPENSES | One category has zero or many expenses; each expense has exactly one category (1 to 0..N). |
 | USERS (staff) | records | EXPENSES | Each expense is recorded by exactly one staff user (1 to 0..N). |
-| BOOKINGS | queues | OUTBOX_MESSAGES | One booking has zero or many pending calendar and SMS updates (1 to 0..N). |
-| BOOKINGS | has | SMS_LOG | One booking has zero or many sent text messages (1 to 0..N). |
+| BOOKINGS | queues | OUTBOX_MESSAGES | One booking has zero or many pending calendar updates (1 to 0..N). |
 | USERS (owner) | voids | PAYMENTS | One owner voids zero or many payments; a payment has zero or one voiding user (0..1 to 0..N). |
 | USERS | makes | AUDIT_LOG | One user makes zero or many logged changes (1 to 0..N). |
 | USERS | requests | PASSWORD_RESET_TOKENS | One user has zero or many reset tokens; each token belongs to exactly one user (1 to 0..N). |
@@ -469,7 +472,7 @@ REVOKED_TOKENS and BOOKING_REFERENCE_COUNTERS have no relationships to other tab
 
 ### 5.2. Use Case Models
 
-The use case model has five actors inside or around one system boundary: Guest, Front-desk Staff, Owner, the Scheduler (time), and four external systems (Google OAuth 2.0, Google Calendar API, Semaphore SMS API, Gmail SMTP). The Owner is a specialization (generalization) of Front-desk Staff and can perform every staff use case. For readability the model is shown in two figures with the same system boundary.
+The use case model has five actors inside or around one system boundary: Guest, Front-desk Staff, Owner, the Scheduler (time), and three external systems (Google OAuth 2.0, Google Calendar API, Gmail SMTP; the Semaphore SMS API was removed in v1.5). The Owner is a specialization (generalization) of Front-desk Staff and can perform every staff use case. For readability the model is shown in two figures with the same system boundary.
 
 ![Figure 2. Use case diagram, part 1](srs-figures/fig02-use-case-guest-owner.png)
 
@@ -504,19 +507,19 @@ The use case model has five actors inside or around one system boundary: Guest, 
 | UC-15 | Generate monthly report | Owner | FR-036, FR-040 |
 | UC-16 | Manage rooms, rates, and expense categories | Owner | FR-033, FR-059, FR-060 |
 | UC-17 | Manage staff accounts | Owner | FR-061, FR-062 |
-| UC-18 | View activity log and sync status | Owner | FR-038, FR-039, FR-058 |
+| UC-18 | View activity log and sync status | Owner | FR-038, FR-039 |
 | UC-19 | Expire unanswered requests | Scheduler (time) | FR-010 |
-| UC-20 | Send check-in reminders | Scheduler (time) | FR-055 |
+| UC-20 | *Removed in v1.5* (was: Send check-in reminders) | — | FR-055 (removed) |
 | UC-21 | Check room availability (overlap rule) | Included by UC-03, UC-07, UC-08 | FR-002, FR-009 |
 | UC-22 | Sync booking to Google Calendar | Included; Google Calendar API | FR-047 to FR-051 |
-| UC-23 | Send SMS notification | Included; Semaphore SMS API | FR-052 to FR-054, FR-056, FR-057 |
+| UC-23 | *Removed in v1.5* (was: Send SMS notification) | — | FR-052 to FR-054, FR-056, FR-057 (removed) |
 | UC-24 | View and edit own profile | Guest, Staff, Owner | FR-072 |
 | UC-25 | Change password; alternate flow: a wrong current password or invalid new password is refused and nothing changes | Guest, Staff, Owner | FR-073, FR-045 |
 | UC-26 | Reset a forgotten password by emailed link; alternate flows: no email for an unknown or deactivated account or above the hourly limit (same message shown); an invalid, expired, or used link is refused | Guest, Staff, Owner; Gmail SMTP | FR-074, FR-075 |
 
 ### 5.3. Activity Diagram
 
-Figure 4 shows the main workflow: a guest's online booking request, the system's overlap check, the staff decision or automatic expiry, the parallel calendar and SMS updates, and the stay through check-out. Figure 5 shows the front-desk staff's guided daily workflow.
+Figure 4 shows the main workflow: a guest's online booking request, the system's overlap check, the staff decision or automatic expiry, the calendar update, and the stay through check-out. Figure 5 shows the front-desk staff's guided daily workflow.
 
 ![Figure 4 part 1](srs-figures/fig04a-activity-booking.png)
 
@@ -546,13 +549,13 @@ Figure 6 shows the main domain classes (entities stored in the database), their 
 
 ### 5.5. Sequence Diagram
 
-Figure 7 shows how a guest's booking request is saved or rejected, how staff confirmation commits the booking and the outbox records in one transaction, and how the outbox worker then calls Google Calendar and Semaphore, retrying on failure. Figure 8 shows Google sign-in and role assignment.
+Figure 7 shows how a guest's booking request is saved or rejected, how staff confirmation commits the booking and the outbox record in one transaction, and how the outbox worker then calls Google Calendar, retrying on failure. Figure 8 shows Google sign-in and role assignment.
 
 ![Figure 7](srs-figures/fig07-sequence-booking.png)
 
-*Figure 7. Sequence diagram: booking request, staff confirmation, calendar sync, and SMS confirmation.*
+*Figure 7. Sequence diagram: booking request, staff confirmation, calendar sync, and SMS confirmation (the SMS part was removed in v1.5).*
 
-Key points from Figure 7: an overlap returns `409 ROOM_NOT_AVAILABLE` from the exclusion-constraint violation; a free slot returns `201 Created (reference, PENDING)`. Confirm runs one transaction (`status=CONFIRMED`, audit_log row, 2 outbox rows, COMMIT), then a `BookingConfirmed` event after commit wakes the outbox worker. The worker calls `events.insert`, saves `calendar_event_id`, then `POST /api/v4/messages` to Semaphore; on error it sets `attempts+1, next_attempt_at = now + 5 min`; on success it inserts `sms_log` and marks the row SENT.
+Key points from Figure 7: an overlap returns `409 ROOM_NOT_AVAILABLE` from the exclusion-constraint violation; a free slot returns `201 Created (reference, PENDING)`. Confirm runs one transaction (`status=CONFIRMED`, audit_log row, 1 outbox row, COMMIT), then a `BookingConfirmed` event after commit wakes the outbox worker. The worker calls `events.insert` and saves `calendar_event_id`; on error it sets `attempts+1, next_attempt_at = now + 5 min`; on success it marks the row SENT. The Semaphore and `sms_log` steps that Figure 7 still shows were removed in v1.5.
 
 ![Figure 8](srs-figures/fig08-sequence-signin.png)
 
@@ -572,9 +575,9 @@ Development runs for four weeks. The plan follows the build order of the system:
 
 | Week | Planned activity |
 |---|---|
-| Week 1 | **Foundation, sign-in, and setup.** Spring Boot project, PostgreSQL schema with Flyway (all tables and the overlap constraint), Swagger UI, GitHub repository with the GitHub Actions CI pipeline (NFR-26); apply for the Semaphore sender name on day 1. Google Cloud project, OAuth clients, Google sign-in on web and mobile, JWT and role-based access (Feature 8). Owner setup of rooms, room types, rates, staff accounts, and expense categories (Feature 11); room listing and availability (Feature 1). Figma prototype of the main screens. |
+| Week 1 | **Foundation, sign-in, and setup.** Spring Boot project, PostgreSQL schema with Flyway (all tables and the overlap constraint), Swagger UI, GitHub repository with the GitHub Actions CI pipeline (NFR-26). Google Cloud project, OAuth clients, Google sign-in on web and mobile, JWT and role-based access (Feature 8). Owner setup of rooms, room types, rates, staff accounts, and expense categories (Feature 11); room listing and availability (Feature 1). Figma prototype of the main screens. |
 | Week 2 | **Booking core and staff workflow.** Online booking requests with the overlap rule and automatic expiry; confirm, decline, walk-in, change, and cancel (Features 2 and 3). Staff Today screen, check-in, check-out, room status, payment and expense recording, audit log (Features 4, 5, 6). |
-| Week 3 | **Integrations and owner dashboard.** Booking events, outbox table, worker, and retry job; Google Calendar synchronization (Feature 9); Semaphore SMS confirmations, decline and cancellation notices, and check-in reminders (Feature 10). Owner dashboard, monthly summary, activity log, and sync status (Feature 7). |
+| Week 3 | **Integrations and owner dashboard.** Booking events, outbox table, worker, and retry job; Google Calendar synchronization (Feature 9); SMS (Feature 10) was removed in v1.5. Owner dashboard, monthly summary, activity log, and sync status (Feature 7). |
 | Week 4 | **Testing and delivery.** Test every Must Have requirement and the NFRs; usability test with front-desk staff; bug fixing; Should Have items if time allows (including the offline queue, FR-069 and FR-070); Android APK build and deployment; final documentation and project presentation. |
 
 ---
@@ -594,8 +597,6 @@ Development runs for four weeks. The plan follows the build order of the system:
 - Object Management Group. (2017). *OMG Unified Modeling Language (UML), Version 2.5.1*. https://www.omg.org/spec/UML/2.5.1
 - PostgreSQL Global Development Group. (n.d.). *Constraints: Exclusion constraints*. PostgreSQL documentation. https://www.postgresql.org/docs/current/ddl-constraints.html
 - Richardson, C. (n.d.). *Pattern: Transactional outbox*. Microservices.io. https://microservices.io/patterns/data/transactional-outbox.html
-- Semaphore. (n.d.). *API documentation*. https://api.semaphore.co/docs
-- Semaphore. (n.d.). *Frequently asked questions*. https://api.semaphore.co/faq
 - Spring. (n.d.). *Spring Boot reference documentation*. https://docs.spring.io/spring-boot/index.html
 
 ---
@@ -609,13 +610,14 @@ Development runs for four weeks. The plan follows the build order of the system:
 | Apartelle | A building offering furnished rooms for short or extended stays, combining features of an apartment and a hotel. |
 | Booking reference | Unique code given to each booking, in the format AJ-YYMM-NNNN (for example, AJ-2611-0042). |
 | PENDING | An online booking request waiting for staff to confirm or decline it; it holds the room and dates. |
-| CONFIRMED | A booking accepted by staff, or a walk-in or phone booking recorded by staff. Only confirmed bookings are sent to the calendar and trigger the confirmation SMS. |
+| CONFIRMED | A booking accepted by staff, or a walk-in or phone booking recorded by staff. Only confirmed bookings are sent to the calendar. |
 | Real-time availability | Availability that includes every pending and confirmed booking recorded up to the moment the page or screen loads; the overlap check runs again on submission. |
 | Step (guest booking) | One screen the guest completes before moving to the next; counting starts after sign-in (Google or email and password). |
 | Action (staff workflow) | One tap or click, such as opening a record, choosing an option, or pressing Save or Confirm; typing into the fields of one form counts as part of that form's action. |
 | Within one minute | Measured from the moment the change is saved in the database. |
 | Offline queue | On-device list in the staff app holding payment and expense entries made without internet; they are sent automatically, once each, when the connection returns. |
-| Outbox | A database table holding calendar and SMS updates that must be sent; a worker sends them and retries failures, so external outages never lose a booking. |
+| Outbox | A database table holding Google Calendar updates that must be sent; a worker sends them and retries failures, so a calendar outage never loses a booking. |
+| Gmail SMTP | Google's mail server, reached over SMTP with STARTTLS on port 587 using a Gmail app password; the system's external system for password reset emails (FR-074, D-08). |
 | JWT | JSON Web Token: the signed token the backend issues after sign-in (Google or email and password) and checks on every request. |
 | MoSCoW | Prioritization method: Must Have, Should Have, Could Have, Won't Have. |
 | RA 10173 | Republic Act No. 10173, the Data Privacy Act of 2012 of the Philippines. |
@@ -628,11 +630,11 @@ Development runs for four weeks. The plan follows the build order of the system:
 
 *Out of date as of v1.3: Figure 9 shows only Google sign-in; the apps may also sign in to the backend with email and password (FR-071), and the backend also sends password reset emails through Gmail SMTP (FR-074). The summary below is current.*
 
-Summary: Web app (ReactJS; guests and owner) and Mobile app (React Native, Android; guests and front-desk staff) call the Spring Boot backend (layered modular monolith) over HTTPS REST/JSON with JWT, and sign in with Google OAuth 2.0 or with an email address and password (FR-071). Backend layers: Controllers (REST endpoints, validation, role checks) → Services (booking, room, payment, expense, report, user, audit) → Repositories (Spring Data JPA) → PostgreSQL (all data, outbox table, overlap exclusion constraint). An Outbox worker and scheduled jobs (events, expiry, reminders, retries) create/update/delete Google Calendar events and send Semaphore SMS. Password reset emails go to Gmail SMTP from a background task after commit (D-08).
+Summary: Web app (ReactJS; guests and owner) and Mobile app (React Native, Android; guests and front-desk staff) call the Spring Boot backend (layered modular monolith) over HTTPS REST/JSON with JWT, and sign in with Google OAuth 2.0 or with an email address and password (FR-071). Backend layers: Controllers (REST endpoints, validation, role checks) → Services (booking, room, payment, expense, report, user, audit) → Repositories (Spring Data JPA) → PostgreSQL (all data, outbox table, overlap exclusion constraint). An Outbox worker and scheduled jobs (events, expiry, retries) create, update and delete Google Calendar events. Password reset emails go to Gmail SMTP from a background task after commit (D-08). The Semaphore SMS API that Figure 9 still shows was removed in v1.5.
 
 ### 8.3. Appendix C: Booking Status Lifecycle
 
-A booking moves through these statuses. Only CONFIRMED creates a calendar event and a confirmation SMS; EXPIRED and DECLINED send a decline SMS; CANCELLED deletes the calendar event and sends a cancellation SMS.
+A booking moves through these statuses. Only CONFIRMED creates a calendar event; a change of dates or room updates it (FR-048), and CANCELLED deletes it (FR-049). No SMS is sent (removed in v1.5).
 
 ![Figure 10](srs-figures/fig10-booking-status.png)
 
@@ -662,7 +664,7 @@ A booking moves through these statuses. Only CONFIRMED creates a calendar event 
 | SO3 Owner dashboard and monthly report | Feature 7 | FR-035 to FR-040 | UC-14, UC-15, UC-18 | PAYMENTS, EXPENSES, BOOKINGS, AUDIT_LOG, OUTBOX_MESSAGES |
 | SO4 Google OAuth 2.0 and role-based access | Features 8, 11 | FR-041 to FR-046, FR-059 to FR-062, FR-071 to FR-075 | UC-01, UC-16, UC-17, UC-24 to UC-26 | USERS, REVOKED_TOKENS, PASSWORD_RESET_TOKENS, ROOMS, ROOM_TYPES |
 | SO5 Google Calendar sync within 1 minute | Feature 9 | FR-047 to FR-051 | UC-22 | BOOKINGS, OUTBOX_MESSAGES |
-| SO6 Semaphore SMS within 1 minute; reminder 1 day before | Feature 10 | FR-052 to FR-058 | UC-20, UC-23 | OUTBOX_MESSAGES, SMS_LOG |
+| SO6 *Removed in v1.5* (was: Semaphore SMS) | Feature 10 (removed) | FR-052 to FR-058 (removed) | UC-20, UC-23 (removed) | — |
 
 ### 8.5. Appendix E: REST API Endpoint Summary
 
@@ -747,13 +749,6 @@ All paths start with `/api/v1` and exchange JSON. Except the endpoints marked Pu
 | Dashboard, monthly reports, activity log, sync status | No | No | Yes |
 | Manage rooms, rates, and staff accounts | No | No | Yes |
 
-### 8.7. Appendix G: SMS Message Templates
+### 8.7. Appendix G: SMS Message Templates (removed in v1.5)
 
-Each message stays within 160 characters so it uses one Semaphore credit. Messages never begin with the word "test", which Semaphore silently drops.
-
-| Message | Text |
-|---|---|
-| Confirmation | AJ Apartelle: Booking AJ-2611-0042 confirmed. Rm 203, Nov 26-28. Pay at front desk on arrival. |
-| Decline / expired | AJ Apartelle: Sorry, we can't accept booking AJ-2611-0042 for Nov 26-28. Please try other dates on our site. |
-| Check-in reminder | AJ Apartelle: Reminder, check-in tomorrow Nov 26, Rm 203. Booking AJ-2611-0042. See you! |
-| Cancellation | AJ Apartelle: Booking AJ-2611-0042 for Nov 26-28 has been cancelled. |
+*Removed in v1.5 together with Feature 10 (SMS Notifications). The system sends no SMS.*
