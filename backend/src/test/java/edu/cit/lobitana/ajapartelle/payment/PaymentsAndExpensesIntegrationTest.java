@@ -216,6 +216,42 @@ class PaymentsAndExpensesIntegrationTest {
                 pending, declined, expired)).isZero();
     }
 
+    /**
+     * ISS-10: the web app shows "Nothing owed" for a booking that ended without a stay, using only the status and
+     * balance the API already returns. This pins that data: the balance is still total − valid payments (FR-028),
+     * earlier payments stay listed and counted, no payment form is offered and a new payment is refused (FR-027),
+     * and the owner's figures (FR-035, FR-036) do not move when the booking is cancelled.
+     */
+    @Test
+    void aCancelledBookingKeepsItsBalanceAndPaymentsButTakesNoNewPayment() throws Exception {
+        long id = walkInToday("1000", 2);
+        payCash(id, "500").andExpect(status().isCreated());
+        String month = java.time.YearMonth.from(today()).toString();
+        JsonNode dashBefore = api.json(api.get("/api/v1/owner/dashboard", owner)).get("today");
+        JsonNode reportBefore = api.json(api.get("/api/v1/owner/reports/monthly?month=" + month, owner));
+
+        api.postJson("/api/v1/bookings/" + id + "/cancel", staff.cookie(), "{\"reason\":\"Guest changed plans\"}")
+                .andExpect(status().isOk());
+
+        api.get("/api/v1/bookings/" + id, staff.cookie())
+                .andExpect(jsonPath("$.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.totalAmount").value(2000.0))
+                .andExpect(jsonPath("$.amountPaid").value(500.0))
+                .andExpect(jsonPath("$.balance").value(1500.0))
+                .andExpect(jsonPath("$.paid").value(false))
+                .andExpect(jsonPath("$.actions.recordPayment").value(false));
+        api.get("/api/v1/bookings/" + id + "/payments", staff.cookie())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].amount").value(500.0));
+        payCash(id, "100").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INVALID_STATUS"));
+
+        JsonNode dashAfter = api.json(api.get("/api/v1/owner/dashboard", owner)).get("today");
+        JsonNode reportAfter = api.json(api.get("/api/v1/owner/reports/monthly?month=" + month, owner));
+        assertThat(dashAfter.get("todayIncome").decimalValue()).isEqualByComparingTo(dashBefore.get("todayIncome").decimalValue());
+        assertThat(reportAfter.get("incomeByMethod")).isEqualTo(reportBefore.get("incomeByMethod"));
+        assertThat(reportAfter.get("netIncome").decimalValue()).isEqualByComparingTo(reportBefore.get("netIncome").decimalValue());
+    }
+
     @Test
     void aFormSentTwiceIsSavedOnce() throws Exception {
         long id = walkInToday("1000", 1);
