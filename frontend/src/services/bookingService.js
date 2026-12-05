@@ -11,20 +11,28 @@ export const roomService = {
 // The signed-in guest's own bookings (FR-006 to FR-012).
 export const bookingService = {
   create: (data) => api.post('/bookings', data), // { roomId, checkIn, checkOut, guestName, guestMobile }
-  mine: () => api.get('/bookings/mine'),
+  // One page of the guest's own bookings: { items, page, size, totalItems, totalPages }. tab = upcoming, past or
+  // cancelled (the tab counts come from GET /guest/dashboard, bookings.tabs).
+  mine: ({ tab, page = 0, size } = {}) => {
+    const p = new URLSearchParams({ page });
+    if (tab) p.set('tab', tab);
+    if (size) p.set('size', size);
+    return api.get(`/bookings/mine?${p}`);
+  },
   cancel: (id, reason) => api.post(`/bookings/${id}/cancel`, reason ? { reason } : {}),
 };
 
 // Front-desk workflow for staff and the owner (FR-014 to FR-025).
 export const staffService = {
   today: () => api.get('/staff/today'), // FR-014, FR-021
-  bookings: ({ status, from, to } = {}) => {
-    const p = new URLSearchParams();
+  // One page of bookings: { items, page, size, totalItems, totalPages }, upcoming first (default size 20).
+  bookings: ({ status, from, to, page = 0, size } = {}) => {
+    const p = new URLSearchParams({ page });
     (status || []).forEach((s) => p.append('status', s));
     if (from) p.set('from', from);
     if (to) p.set('to', to);
-    const q = p.toString();
-    return api.get(`/staff/bookings${q ? `?${q}` : ''}`);
+    if (size) p.set('size', size);
+    return api.get(`/staff/bookings?${p}`);
   },
   booking: (id) => api.get(`/bookings/${id}`),
   confirm: (id) => api.post(`/bookings/${id}/confirm`), // FR-015
