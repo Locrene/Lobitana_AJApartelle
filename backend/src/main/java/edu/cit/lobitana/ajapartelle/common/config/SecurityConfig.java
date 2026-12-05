@@ -90,6 +90,7 @@ public class SecurityConfig {
         cfg.setAllowedOrigins(List.of(origin));
         cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cfg.setAllowedHeaders(List.of("Content-Type"));
+        cfg.setExposedHeaders(List.of("Retry-After")); // 429 TOO_MANY_REQUESTS (ISS-01)
         cfg.setAllowCredentials(true);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", cfg);
