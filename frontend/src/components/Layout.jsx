@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Icon from './Icon';
@@ -51,10 +52,49 @@ const ROLE_LABEL = { GUEST: 'Guest', STAFF: 'Front desk', OWNER: 'Owner' };
 
 const initials = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
 
+// Below the sidebar breakpoint (the sidebar starts at 901px) the staff/owner menu groups collapse (ISS-09).
+const NARROW_MENU = '(max-width: 900px)';
+function useNarrowMenu() {
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(NARROW_MENU).matches);
+  useEffect(() => {
+    const query = window.matchMedia?.(NARROW_MENU);
+    if (!query) return undefined;
+    const onChange = () => setNarrow(query.matches);
+    onChange();
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
+  return narrow;
+}
+
+// The group that holds the current page: a matching link, else the area of the address (Walk-in, a booking page).
+function currentGroup(groups, pathname) {
+  const labelled = groups.filter((g) => g.label);
+  const hit = labelled.find((g) => g.items.some((n) => pathname === n.to || n.also?.includes(pathname)
+    || (n.to.split('/').length > 2 && pathname.startsWith(`${n.to}/`))));
+  if (hit) return hit.label;
+  if (pathname.startsWith('/staff')) return labelled.find((g) => g.items.some((n) => n.to === '/staff'))?.label;
+  if (pathname.startsWith('/owner')) return labelled[0]?.label;
+  return undefined;
+}
+
 export default function Layout() {
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const narrow = useNarrowMenu();
+  const roleGroups = (user && NAV[user.role]) || [];
+  const [openGroups, setOpenGroups] = useState(() => new Set([currentGroup(roleGroups, pathname)].filter(Boolean)));
+  // Moving to another page opens that page's group; groups the person opened stay open.
+  useEffect(() => {
+    const label = currentGroup(roleGroups, pathname);
+    if (label) setOpenGroups((prev) => (prev.has(label) ? prev : new Set(prev).add(label)));
+  }, [pathname, user?.role]); // eslint-disable-line react-hooks/exhaustive-deps
+  const toggleGroup = (label) => setOpenGroups((prev) => {
+    const next = new Set(prev);
+    if (next.has(label)) next.delete(label); else next.add(label);
+    return next;
+  });
 
   const onLogout = async () => {
     await logout();
@@ -129,12 +169,23 @@ export default function Layout() {
       <header className="topbar">
         <div className="brand"><Logo size={36} /><span className="wordmark">AJ Apartelle</span></div>
         <nav aria-label="Main" className={groups.some((g) => g.label) ? 'grouped' : undefined}>
-          {groups.map((g) => (g.label ? (
-            <div key={g.label} className="nav-group" role="group" aria-labelledby={`nav-${g.label}`}>
-              <p className="nav-label" id={`nav-${g.label}`}>{g.label}</p>
-              {g.items.map(link)}
-            </div>
-          ) : g.items.map(link)))}
+          {groups.map((g) => {
+            if (!g.label) return g.items.map(link);
+            const id = `nav-${g.label.toLowerCase().replace(/\s+/g, '-')}`;
+            const open = !narrow || openGroups.has(g.label);
+            return (
+              <div key={g.label} className={narrow ? 'nav-group collapsible' : 'nav-group'} role="group" aria-labelledby={`${id}-label`}>
+                {narrow ? (
+                  // Phones and tablets (ISS-09): the label is a button that shows or hides the group's links.
+                  <button type="button" className="nav-label nav-toggle" id={`${id}-label`} aria-expanded={open}
+                    aria-controls={`${id}-links`} onClick={() => toggleGroup(g.label)}>
+                    <span>{g.label}</span><Icon name="chevron" />
+                  </button>
+                ) : <p className="nav-label" id={`${id}-label`}>{g.label}</p>}
+                <div className="nav-links" id={`${id}-links`} hidden={!open}>{g.items.map(link)}</div>
+              </div>
+            );
+          })}
         </nav>
         <div className="who">{profile}{logoutButton}</div>
       </header>

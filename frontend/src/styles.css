@@ -1169,3 +1169,44 @@ td.actions-cell { white-space: nowrap; }
 .unpaid .actions button.danger.solid { background: var(--end-ink); border-color: var(--end-ink); color: #fff; }
 .unpaid .actions button.danger.solid:hover:not(:disabled) { background: #880F3E; border-color: #880F3E; color: #fff; }
 .unpaid .actions button.danger.solid:disabled { background: var(--surface-2); border-color: var(--line); color: var(--muted); }
+
+/* ===================== ISS-09: collapsible menu groups for staff and the owner below the sidebar breakpoint ===================== */
+/* Wide screens: the links sit in a column under the group label, as before. */
+.nav-links { display: flex; flex-direction: column; gap: 2px; }
+.nav-links[hidden] { display: none !important; }
+@media (max-width: 900px) {
+  .topbar nav.grouped { order: 1; flex: 1 0 100%; display: flex; flex-direction: column; flex-wrap: nowrap; gap: 2px; }
+  .topbar nav.grouped .nav-group.collapsible { display: block; }
+  .topbar nav.grouped .nav-group.collapsible .nav-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px; padding: 2px 0 8px; }
+  .topbar nav .nav-toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 48px; margin: 0;
+    padding: 0 12px; border: 0; border-radius: var(--r-sm); background: transparent; box-shadow: none; color: var(--shell-muted);
+    font-size: 14px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; text-align: left; }
+  .topbar nav .nav-toggle:hover:not(:disabled) { background: rgba(255, 255, 255, .08); border-color: transparent; color: #fff; box-shadow: none; transform: none; }
+  .topbar nav .nav-toggle:active:not(:disabled) { transform: none; }
+  .topbar nav .nav-toggle[aria-expanded="true"] { color: #fff; }
+  .topbar nav .nav-toggle .icon { width: 18px; height: 18px; transform: rotate(90deg); transition: transform .2s var(--ease); }
+  .topbar nav .nav-toggle[aria-expanded="true"] .icon { transform: rotate(-90deg); }
+  .topbar nav .nav-toggle:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+}
+@media (max-width: 359px) {
+  .topbar nav.grouped .nav-group.collapsible .nav-links { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topbar nav .nav-toggle .icon { transition: none; }
+}
+/* ISS-09 (compact): toggles sit side by side (2 per row on phones, 4 from 761px), and an open group's links appear in a
+   full-width row right under the toggles' row (dense grid flow), so the header stays short. */
+@media (max-width: 900px) {
+  .topbar nav.grouped { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 4px; }
+  .topbar nav.grouped .nav-group.collapsible { display: contents; }
+  .topbar nav.grouped .nav-group.collapsible .nav-links { grid-column: 1 / -1; padding: 0 0 4px; }
+  .topbar nav .nav-toggle { background: rgba(255, 255, 255, .06); }
+  .topbar nav .nav-toggle[aria-expanded="true"] { background: rgba(255, 255, 255, .14); box-shadow: inset 0 -3px 0 var(--wait); }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  .topbar nav.grouped { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  /* An older phone rule spans every group label across the row; the toggles take one cell each. */
+  .topbar nav.grouped .nav-label.nav-toggle { grid-column: auto; }
+}
