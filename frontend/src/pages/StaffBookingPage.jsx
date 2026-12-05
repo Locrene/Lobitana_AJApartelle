@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { paymentService, staffService } from '../services/bookingService';
-import { formatDate, formatDateTime, peso, STATUS_LABEL, timeLeft } from '../services/format';
+import { balanceText, formatDate, formatDateTime, owesNothing, peso, STATUS_LABEL, timeLeft } from '../services/format';
 import ChangeStayForm from './ChangeStayForm';
 import PaymentForm from './PaymentForm';
 import UnpaidWarning from './UnpaidWarning';
@@ -56,7 +56,8 @@ export default function StaffBookingPage() {
     try {
       const { booking: updated } = await paymentService.voidPayment(payment.id, voidReason.trim());
       setPaidNotice('');
-      setVoidNotice(`${peso(payment.amount)} payment voided. Amount paid is now ${peso(updated.amountPaid)}; balance ${peso(updated.balance)}.`);
+      setVoidNotice(`${peso(payment.amount)} payment voided. Amount paid is now ${peso(updated.amountPaid)}; `
+        + (owesNothing(updated.status) ? 'nothing is owed on this booking.' : `balance ${peso(updated.balance)}.`));
       setVoiding(null); setVoidReason('');
       await load();
     } catch (err) {
@@ -77,7 +78,9 @@ export default function StaffBookingPage() {
     if (await actions.cancel(b, cancelReason)) setCancelReason('');
   };
 
-  const owes = Number(b.balance) > 0;
+  // ISS-10: a booking that ended without a stay (cancelled, declined, expired) owes nothing; its balance box is neutral.
+  const endedWithoutStay = owesNothing(b.status);
+  const owes = !endedWithoutStay && Number(b.balance) > 0;
   const nothingToDo = !a.confirm && !a.decline && !a.checkIn && !a.checkOut && !a.cancel;
 
   return (
@@ -116,7 +119,7 @@ export default function StaffBookingPage() {
             <div className="money">
               <div><strong>{peso(b.totalAmount)}</strong><span>Total</span></div>
               <div><strong>{peso(b.amountPaid)}</strong><span>Paid</span></div>
-              <div className={owes ? 'owed' : 'clear'}><strong>{peso(b.balance)}</strong><span>Balance</span></div>
+              <div className={endedWithoutStay ? undefined : owes ? 'owed' : 'clear'}><strong>{balanceText(b)}</strong><span>Balance</span></div>
             </div>
           </section>
 
@@ -199,7 +202,9 @@ export default function StaffBookingPage() {
               </tbody>
             </table></div>
           )}
-          {a.recordPayment && !actions.unpaid && (
+          {/* The server allows payments only for CONFIRMED, CHECKED_IN and CHECKED_OUT (FR-027), so a booking that
+              ended without a stay never shows this form (ISS-10); its earlier payments stay listed above. */}
+          {a.recordPayment && !endedWithoutStay && !actions.unpaid && (
             <>
               <h3 className="subhead">Record payment</h3>
               <PaymentForm key={`${b.id}-${b.balance}`} booking={b} onSaved={onPaymentSaved} disabled={busy} savedMessage={paidNotice} />

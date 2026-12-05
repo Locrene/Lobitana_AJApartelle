@@ -4,7 +4,7 @@ import FormField from '../components/FormField';
 import Icon from '../components/Icon';
 import Pager from '../components/Pager';
 import { staffService } from '../services/bookingService';
-import { formatDate, peso, STATUS_LABEL } from '../services/format';
+import { balanceText, formatDate, STATUS_LABEL } from '../services/format';
 
 // Status choices; the default shows the bookings staff still act on.
 const FILTERS = [
@@ -87,7 +87,7 @@ export default function StaffBookingsPage() {
                   <td data-label="Room">{b.roomNumber}</td>
                   <td data-label="Dates">{formatDate(b.checkIn)} to {formatDate(b.checkOut)}</td>
                   <td data-label="Status"><span className="chip" data-status={b.status}>{STATUS_LABEL[b.status] || b.status}</span></td>
-                  <td className="num" data-label="Balance">{peso(b.balance)}</td>
+                  <td className="num" data-label="Balance">{balanceText(b)}</td>
                   <td className="actions-cell"><div className="actions"><Link className="button-link outline" to={`/staff/bookings/${b.id}`}>Open</Link></div></td>
                 </tr>
               ))}
