@@ -1,5 +1,6 @@
 package edu.cit.lobitana.ajapartelle.auth.service;
 
+import edu.cit.lobitana.ajapartelle.common.config.FrontendUrl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -40,13 +41,13 @@ public class PasswordResetMailer {
     public PasswordResetMailer(PasswordResetService resets, JavaMailSender mailSender,
                                @Qualifier("mailExecutor") TaskExecutor executor, ZoneId zone,
                                @Value("${app.mail.from}") String from,
-                               @Value("${app.frontend-url}") String frontendUrl) {
+                               FrontendUrl frontendUrl) {
         this.resets = resets;
         this.mailSender = mailSender;
         this.executor = executor;
         this.zone = zone;
         this.from = from;
-        this.frontendUrl = frontendUrl.replaceAll("/+$", "");
+        this.frontendUrl = frontendUrl.base(); // checked at startup, no trailing slash (ISS-03)
     }
 
     /** Returns immediately. */
@@ -65,8 +66,10 @@ public class PasswordResetMailer {
                 log.info("Password reset email sent");
             });
         } catch (RuntimeException e) {
-            // Class name only: SMTP error messages can contain email addresses.
-            log.warn("Password reset email failed ({})", e.getClass().getSimpleName());
+            // External system error (audit 2.4): logged as an error, class name only, because SMTP error messages can
+            // contain email addresses. The person already got the same neutral answer as always (FR-074), and the
+            // forgot-password page tells them to ask for a new link if no email arrives (no automatic retry, D-08).
+            log.error("Password reset email failed ({})", e.getClass().getSimpleName());
         }
     }
 
