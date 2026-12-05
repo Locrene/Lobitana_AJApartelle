@@ -5,11 +5,14 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.HttpHeaders;
@@ -71,9 +74,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "app.owner.full-name=Test Owner",
         "app.owner.mobile=09170000000",
         "app.mail.from=noreply@test.local",
-        "app.frontend-url=http://frontend.test"
+        // Trailing slash on purpose: links must still read http://frontend.test/reset-password (ISS-03).
+        "app.frontend-url=http://frontend.test/"
 })
 @AutoConfigureMockMvc
+@ExtendWith(OutputCaptureExtension.class)
 class ProfileAndPasswordIntegrationTest {
 
     static final String JWT_SECRET = "test-secret-that-is-definitely-longer-than-32-bytes";
@@ -482,12 +487,22 @@ class ProfileAndPasswordIntegrationTest {
         assertThat(tokenCount(staff)).isZero();
     }
 
+    /**
+     * Gmail down (audit 2.4, D-08): the person gets the same neutral answer as always (FR-074, no enumeration), the
+     * password is unchanged, and the backend logs one error with the exception class only (no address, no link).
+     */
     @Test
-    void mailFailureStillReturnsTheSameResponse() throws Exception {
-        doThrow(new MailSendException("SMTP is down")).when(mail).send(any(SimpleMailMessage.class));
+    void mailFailureStillReturnsTheSameResponse(CapturedOutput output) throws Exception {
+        doThrow(new MailSendException("SMTP is down for mail server 10.0.0.5")).when(mail).send(any(SimpleMailMessage.class));
         Account guest = newGuest();
-        forgot(guest.email());
+        forgot(guest.email()); // 200 with SENT_MESSAGE, then waits for the background send
         login(guest.email(), PASSWORD);
+
+        assertThat(output.getAll())
+                .contains("ERROR")
+                .contains("Password reset email failed (MailSendException)")
+                .doesNotContain("SMTP is down for mail server")
+                .doesNotContain("reset-password?token=");
     }
 
     @Test

@@ -50,7 +50,9 @@ export default function ForgotPasswordPage() {
         {notice && (
           <Notice tone="success" title="Check your email">
             <p>{notice}</p>
-            <p>Not there after a few minutes? Look in your spam folder.</p>
+            {/* Same text for every email, so it never shows whether an account exists or the email failed (FR-074).
+                There is no automatic retry (D-08), so a new request is the fallback (audit 2.4). */}
+            <p>Not there after a few minutes? Look in your spam folder, or send a new link with the button below.</p>
           </Notice>
         )}
         <FormField label="Email" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} autoComplete="email" />
