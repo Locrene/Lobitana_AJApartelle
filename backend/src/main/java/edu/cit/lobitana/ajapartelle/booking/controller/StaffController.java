@@ -4,6 +4,8 @@ import edu.cit.lobitana.ajapartelle.booking.dto.StaffBookingResponse;
 import edu.cit.lobitana.ajapartelle.booking.dto.TodayResponse;
 import edu.cit.lobitana.ajapartelle.booking.entity.BookingStatus;
 import edu.cit.lobitana.ajapartelle.booking.service.StaffBookingService;
+import edu.cit.lobitana.ajapartelle.common.paging.PageResponse;
+import edu.cit.lobitana.ajapartelle.common.paging.Paging;
 import edu.cit.lobitana.ajapartelle.room.dto.RoomBoardResponse;
 import edu.cit.lobitana.ajapartelle.room.dto.StaffRoomResponse;
 import edu.cit.lobitana.ajapartelle.room.service.RoomService;
@@ -38,12 +40,15 @@ public class StaffController {
     }
 
     @GetMapping("/bookings")
-    @Operation(summary = "Bookings by status (default PENDING and CONFIRMED) and check-in date range, upcoming first")
-    public List<StaffBookingResponse> bookings(
+    @Operation(summary = "Bookings by status (default PENDING and CONFIRMED) and check-in date range, upcoming first;"
+            + " one page at a time (page from 0, size 1 to 100, default 20)")
+    public PageResponse<StaffBookingResponse> bookings(
             @RequestParam(required = false) List<BookingStatus> status,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return staffService.list(status, from, to);
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "" + Paging.DEFAULT_SIZE) int size) {
+        return staffService.list(status, from, to, page, size);
     }
 
     @GetMapping("/rooms/board")

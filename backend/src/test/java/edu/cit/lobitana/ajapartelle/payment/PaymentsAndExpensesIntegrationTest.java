@@ -185,9 +185,9 @@ class PaymentsAndExpensesIntegrationTest {
         api.action("/api/v1/bookings/" + id + "/confirm", staff.cookie()).andExpect(status().isOk());
         payCash(id, "750").andExpect(status().isCreated());
         api.get("/api/v1/bookings/mine", guest.cookie())
-                .andExpect(jsonPath("$[0].amountPaid").value(750.0))
-                .andExpect(jsonPath("$[0].balance").value(1250.0))
-                .andExpect(jsonPath("$[0].paid").value(false));
+                .andExpect(jsonPath("$.items[0].amountPaid").value(750.0))
+                .andExpect(jsonPath("$.items[0].balance").value(1250.0))
+                .andExpect(jsonPath("$.items[0].paid").value(false));
     }
 
     @Test

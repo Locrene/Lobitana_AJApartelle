@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import FormField from '../components/FormField';
 import Icon from '../components/Icon';
+import Pager from '../components/Pager';
 import { staffService } from '../services/bookingService';
 import { formatDate, peso, STATUS_LABEL } from '../services/format';
 
@@ -19,25 +20,36 @@ const FILTERS = [
 
 /**
  * All bookings for staff and the owner, upcoming first, so any future booking can be opened to take a payment
- * or cancel it (FR-019). Filter by status and check-in date range.
+ * or cancel it (FR-019). Filter by status and check-in date range; 20 per page with Previous / Next (audit 2.3).
  */
 export default function StaffBookingsPage() {
   const [filter, setFilter] = useState({ status: 'OPEN', from: '', to: '' });
-  const [bookings, setBookings] = useState(null);
+  // The filter that was last applied, plus the page; changing the filter starts again at page 1.
+  const [applied, setApplied] = useState({ status: 'OPEN', from: '', to: '', page: 0 });
+  const [result, setResult] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
 
-  const load = useCallback((f) => {
-    setMessage(''); setErrors({});
-    const statuses = FILTERS.find((x) => x.value === f.status).statuses;
-    return staffService.bookings({ status: statuses, from: f.from, to: f.to })
-      .then(setBookings)
-      .catch((err) => { setErrors(err.fieldErrors || {}); setMessage(err.message); });
-  }, []);
-  useEffect(() => { load({ status: 'OPEN', from: '', to: '' }); }, [load]);
+  useEffect(() => {
+    let stale = false;
+    setLoading(true); setMessage(''); setErrors({});
+    const statuses = FILTERS.find((x) => x.value === applied.status).statuses;
+    staffService.bookings({ status: statuses, from: applied.from, to: applied.to, page: applied.page })
+      .then((res) => {
+        if (stale) return;
+        // A page past the end (the list got shorter): show the last page instead.
+        if (res.items.length === 0 && res.page > 0 && res.totalPages > 0) setApplied((a) => ({ ...a, page: res.totalPages - 1 }));
+        else setResult(res);
+      })
+      .catch((err) => { if (!stale && !err.sessionEnded) { setErrors(err.fieldErrors || {}); setMessage(err.message); } })
+      .finally(() => { if (!stale) setLoading(false); });
+    return () => { stale = true; };
+  }, [applied]);
 
   const onChange = (e) => setFilter({ ...filter, [e.target.name]: e.target.value });
-  const onSubmit = (e) => { e.preventDefault(); load(filter); };
+  const onSubmit = (e) => { e.preventDefault(); setApplied({ ...filter, page: 0 }); };
+  const bookings = result?.items;
 
   return (
     <>
@@ -59,11 +71,11 @@ export default function StaffBookingsPage() {
           </div>
           <FormField label="Check-in from" name="from" type="date" value={filter.from} onChange={onChange} error={errors.from} />
           <FormField label="Check-in to" name="to" type="date" value={filter.to} onChange={onChange} error={errors.to} />
-          <button type="submit">Show bookings</button>
+          <button type="submit" disabled={loading}>Show bookings</button>
         </div>
       </form>
-      <section className="card" aria-labelledby="results-title">
-        <h2 className="card-title" id="results-title">Results{bookings && <span className="count">{bookings.length}</span>}</h2>
+      <section className="card" aria-labelledby="results-title" aria-busy={loading}>
+        <h2 className="card-title" id="results-title">Results{result && <span className="count">{result.totalItems}</span>}</h2>
         {!bookings ? <p className="loading">Loading...</p> : bookings.length === 0 ? <p className="empty">No bookings match.</p> : (
           <div className="table-wrap wide"><table>
             <thead><tr><th>Reference</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th className="num">Balance</th><th><span className="sr-only">Open</span></th></tr></thead>
@@ -82,6 +94,8 @@ export default function StaffBookingsPage() {
             </tbody>
           </table></div>
         )}
+        {result && <Pager page={result.page} totalPages={result.totalPages} busy={loading} label="Booking pages"
+          onPage={(page) => setApplied({ ...applied, page })} />}
       </section>
     </>
   );
