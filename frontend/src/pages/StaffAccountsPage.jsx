@@ -4,6 +4,7 @@ import Icon from '../components/Icon';
 import { staffAccountService } from '../services/authService';
 import { validateAccount } from '../services/validation';
 import InlineStatus from '../components/InlineStatus';
+import { askConfirm } from '../components/ConfirmDialog';
 
 const EMPTY = { fullName: '', email: '', mobileNumber: '', password: '' };
 
@@ -39,6 +40,13 @@ export default function StaffAccountsPage() {
 
   const toggle = async (s) => {
     setMessage(''); setNotice('');
+    // Deactivation signs the person out and blocks sign-in (FR-045), so it is confirmed first (hardening, audit 2.3).
+    if (s.active && !(await askConfirm({
+      title: 'Deactivate staff account?',
+      message: `Deactivate ${s.fullName || s.email}? They will be signed out and can't sign in until you reactivate the account.`,
+      confirmLabel: 'Deactivate',
+      destructive: true,
+    }))) return;
     try {
       await staffAccountService.setActive(s.id, !s.active);
       load();
