@@ -10,6 +10,8 @@ import edu.cit.lobitana.ajapartelle.booking.entity.BookingSource;
 import edu.cit.lobitana.ajapartelle.booking.entity.BookingStatus;
 import edu.cit.lobitana.ajapartelle.booking.repository.BookingRepository;
 import edu.cit.lobitana.ajapartelle.common.error.ApiException;
+import edu.cit.lobitana.ajapartelle.common.paging.PageResponse;
+import edu.cit.lobitana.ajapartelle.common.paging.Paging;
 import edu.cit.lobitana.ajapartelle.room.entity.Room;
 import edu.cit.lobitana.ajapartelle.room.entity.RoomStatus;
 import edu.cit.lobitana.ajapartelle.room.repository.RoomRepository;
@@ -42,8 +44,6 @@ import java.util.Map;
  */
 @Service
 public class StaffBookingService {
-    /** Most rows returned by the staff booking list. */
-    public static final int LIST_LIMIT = 500;
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("MMM d, h:mm a", Locale.ENGLISH);
 
     private final BookingRepository bookings;
@@ -78,16 +78,21 @@ public class StaffBookingService {
                 TodayResponse.Section.of(views(bookings.findDepartures(today))));
     }
 
-    /** Bookings by status and check-in date range, upcoming first; PENDING and CONFIRMED by default. */
+    /**
+     * Bookings by status and check-in date range, upcoming first; PENDING and CONFIRMED by default. One page at a
+     * time (hardening, audit 2.3): default 20, at most 100 per page.
+     */
     @Transactional(readOnly = true)
-    public List<StaffBookingResponse> list(Collection<BookingStatus> statuses, LocalDate from, LocalDate to) {
+    public PageResponse<StaffBookingResponse> list(Collection<BookingStatus> statuses, LocalDate from, LocalDate to,
+                                                   int page, int size) {
+        PageRequest pageable = Paging.request(page, size, Paging.MAX_SIZE);
         if (from != null && to != null && to.isBefore(from)) {
             throw ApiException.invalidField("INVALID_DATES", "to", "The end date must be on or after the start date.");
         }
         Collection<BookingStatus> wanted = statuses == null || statuses.isEmpty()
                 ? List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED) : statuses;
-        return views(bookings.findForStaff(wanted, from == null ? LocalDate.of(1970, 1, 1) : from,
-                to == null ? LocalDate.of(9999, 12, 31) : to, PageRequest.of(0, LIST_LIMIT)));
+        return PageResponse.of(bookings.findForStaff(wanted, from == null ? LocalDate.of(1970, 1, 1) : from,
+                to == null ? LocalDate.of(9999, 12, 31) : to, pageable), this::views);
     }
 
     @Transactional(readOnly = true)

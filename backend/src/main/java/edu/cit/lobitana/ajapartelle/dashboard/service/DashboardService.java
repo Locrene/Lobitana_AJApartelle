@@ -77,6 +77,8 @@ public class DashboardService {
         bookings.put("upcoming", upcoming.size());
         bookings.put("pending", upcoming.stream().filter(b -> "PENDING".equals(b.status())).count());
         bookings.put("next", upcoming.isEmpty() ? null : upcoming.get(0));
+        // My Bookings tab counts, counted apart from the paged list so they stay right on every page (audit 2.3).
+        bookings.put("tabs", bookingService.tabCounts(userId));
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("role", "GUEST");

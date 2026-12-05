@@ -148,8 +148,8 @@ class BookingExpiryIntegrationTest {
         assertThat(freeIds).contains(roomA).doesNotContain(roomC);
         assertThat(pendingOnToday()).doesNotContain(aId).contains(b.get("id").asLong());
         api.get("/api/v1/bookings/mine", guest.cookie())
-                .andExpect(jsonPath("$[?(@.id == " + aId + ")].status").value("EXPIRED"))
-                .andExpect(jsonPath("$[?(@.id == " + aId + ")].canCancel").value(false));
+                .andExpect(jsonPath("$.items[?(@.id == " + aId + ")].status").value("EXPIRED"))
+                .andExpect(jsonPath("$.items[?(@.id == " + aId + ")].canCancel").value(false));
 
         // Running again changes nothing that is already expired.
         job.run();

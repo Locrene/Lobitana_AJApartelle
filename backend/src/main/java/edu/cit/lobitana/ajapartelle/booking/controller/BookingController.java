@@ -10,6 +10,8 @@ import edu.cit.lobitana.ajapartelle.booking.dto.StaffBookingResponse;
 import edu.cit.lobitana.ajapartelle.booking.dto.WalkInRequest;
 import edu.cit.lobitana.ajapartelle.booking.service.BookingService;
 import edu.cit.lobitana.ajapartelle.booking.service.StaffBookingService;
+import edu.cit.lobitana.ajapartelle.common.paging.PageResponse;
+import edu.cit.lobitana.ajapartelle.common.paging.Paging;
 import edu.cit.lobitana.ajapartelle.user.entity.Role;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -53,9 +55,13 @@ public class BookingController {
 
     @GetMapping("/mine")
     @PreAuthorize("hasRole('GUEST')")
-    @Operation(summary = "The signed-in guest's own bookings, newest first (FR-011)")
-    public List<BookingResponse> mine(@AuthenticationPrincipal AuthUser me) {
-        return bookingService.listOwn(me.id());
+    @Operation(summary = "The signed-in guest's own bookings (FR-011), one page at a time (page from 0, size 1 to 100,"
+            + " default 20). tab=upcoming (soonest first), past or cancelled (latest first); without tab, all, newest first")
+    public PageResponse<BookingResponse> mine(@AuthenticationPrincipal AuthUser me,
+                                              @RequestParam(required = false) String tab,
+                                              @RequestParam(defaultValue = "0") int page,
+                                              @RequestParam(defaultValue = "" + Paging.DEFAULT_SIZE) int size) {
+        return bookingService.listOwn(me.id(), tab, page, size);
     }
 
     @PostMapping("/{id}/cancel")
