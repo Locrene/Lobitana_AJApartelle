@@ -4,12 +4,9 @@ import Icon from '../components/Icon';
 import Pager from '../components/Pager';
 import { dashboardService } from '../services/authService';
 import { bookingService } from '../services/bookingService';
-import { formatDate, formatDateTime, peso, STATUS_LABEL } from '../services/format';
+import { balanceText, formatDate, formatDateTime, peso, STATUS_LABEL } from '../services/format';
 import useDashboard from './useDashboard';
 import { askConfirm } from '../components/ConfirmDialog';
-
-// Bookings that ended without a stay owe nothing (refunds are out of scope, FR-064).
-const ENDED_UNSTAYED = ['CANCELLED', 'DECLINED', 'EXPIRED'];
 
 // Tabs: upcoming (still to stay or staying now), past (checked out, or a stay whose check-out date has passed),
 // cancelled (cancelled, declined or expired). The server filters and orders each tab and pages it (audit 2.3);
@@ -152,7 +149,8 @@ export default function MyBookingsPage() {
                     <dl className="booking-money">
                       <div><dt>Total</dt><dd>{peso(b.totalAmount)}</dd></div>
                       <div><dt>Paid</dt><dd>{peso(b.amountPaid)}</dd></div>
-                      <div><dt>Balance</dt><dd>{ENDED_UNSTAYED.includes(b.status) ? '—' : peso(b.balance)}</dd></div>
+                      {/* ISS-10: a booking that ended without a stay shows "Nothing owed", not its balance. */}
+                      <div><dt>Balance</dt><dd>{balanceText(b)}</dd></div>
                     </dl>
                     {b.canCancel && (
                       <div className="actions">
