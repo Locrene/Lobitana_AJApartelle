@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { Link } from 'react-router-dom';
 import { staffService } from '../services/bookingService';
 import { formatDate, formatDateTime, peso, timeLeft } from '../services/format';
 import Icon from '../components/Icon';
@@ -13,16 +12,14 @@ import useBookingActions from './useBookingActions';
  * (FR-015, FR-016); check-in is tap + confirm (FR-022); check-out is one tap, or two with an unpaid balance (FR-024).
  */
 export default function StaffDashboard() {
-  const { refresh } = useAuth();
-  const navigate = useNavigate();
   const [today, setToday] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [reasons, setReasons] = useState({});
 
-  const load = useCallback(() => staffService.today().then(setToday).catch(async (err) => {
-    if (err.status === 401) { await refresh(); navigate('/login', { replace: true }); }
-    else setLoadError(err.message);
-  }), [navigate, refresh]);
+  // A 401 (ended session) is handled once for the whole app in services/api.js.
+  const load = useCallback(() => staffService.today().then(setToday).catch((err) => {
+    if (!err.sessionEnded) setLoadError(err.message);
+  }), []);
   useEffect(() => { load(); }, [load]);
 
   const actions = useBookingActions(load);
