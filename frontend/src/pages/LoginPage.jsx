@@ -49,6 +49,7 @@ export default function LoginPage() {
           <p className="auth-intro">Good to see you again.</p>
         </div>
         {location.state?.registered && <p className="success" role="status">Account created. You can now sign in.</p>}
+        {location.state?.sessionEnded && !message && <p className="alert" role="status">Your session ended. Please sign in again.</p>}
         {message && <p className="alert">{message}</p>}
         <FormField label="Email" name="email" type="email" value={form.email} onChange={onChange} error={errors.email} autoComplete="email" />
         <FormField label="Password" name="password" type="password" value={form.password} onChange={onChange} error={errors.password} autoComplete="current-password" />

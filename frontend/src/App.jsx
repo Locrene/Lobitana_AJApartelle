@@ -8,6 +8,7 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import LoginPage from './pages/LoginPage';
 import MonthlyReportPage from './pages/MonthlyReportPage';
 import MyBookingsPage from './pages/MyBookingsPage';
+import NotFoundPage from './pages/NotFoundPage';
 import OwnerDashboard from './pages/OwnerDashboard';
 import OwnerRoomsPage from './pages/OwnerRoomsPage';
 import ProfilePage from './pages/ProfilePage';
@@ -25,13 +26,6 @@ import WalkInPage from './pages/WalkInPage';
 import ProtectedRoute from './routes/ProtectedRoute';
 import PublicOnlyRoute from './routes/PublicOnlyRoute';
 import { ROLES } from './routes/routeAccess';
-
-// Unknown addresses: signed-in users go to their dashboard; visitors go to the public home.
-function Home() {
-  const { user, loading } = useAuth();
-  if (loading) return <p className="center">Loading...</p>;
-  return <Navigate to={user ? DASHBOARD_BY_ROLE[user.role] : '/'} replace />;
-}
 
 // "/" is the public home: the room list and availability search (FR-001 to FR-003) for visitors and guests.
 // Staff and the owner keep starting on their own dashboard, as before.
@@ -97,7 +91,8 @@ export default function App() {
         </Route>
       </Route>
 
-      <Route path="*" element={<Home />} />
+      {/* Unknown addresses get a real Not Found page (hardening, audit 2.1) instead of a silent redirect. */}
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }

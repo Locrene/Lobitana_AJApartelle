@@ -14,9 +14,8 @@ const ROLE_LABEL = { GUEST: 'Guest', STAFF: 'Front desk', OWNER: 'Owner' };
 const PASSWORD_HINT = '8 to 72 characters (fewer if you use emoji or accented letters), with at least one letter and one number. It must differ from your current password.';
 const EMPTY_PASSWORDS = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
-/** One form's values, errors and submit state. A 401 refreshes auth, and the route guard goes to sign-in. */
+/** One form's values, errors and submit state. A 401 (ended session) is handled once in services/api.js. */
 function useAccountForm(initial, validate, save) {
-  const { refresh } = useAuth();
   const [form, setForm] = useState(initial);
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
@@ -38,7 +37,7 @@ function useAccountForm(initial, validate, save) {
       setForm(values);
       setNotice(done);
     } catch (err) {
-      if (err.status === 401) { await refresh(); return; }
+      if (err.sessionEnded) return;
       setErrors(err.fieldErrors || {});
       setMessage(err.message);
     } finally {
@@ -121,15 +120,14 @@ function ChangePasswordForm() {
 }
 
 export default function ProfilePage() {
-  const { refresh } = useAuth();
   const [profile, setProfile] = useState(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
     profileService.get()
       .then(setProfile)
-      .catch((err) => (err.status === 401 ? refresh() : setError(err.message)));
-  }, [refresh]);
+      .catch((err) => { if (!err.sessionEnded) setError(err.message); });
+  }, []);
 
   return (
     <>
