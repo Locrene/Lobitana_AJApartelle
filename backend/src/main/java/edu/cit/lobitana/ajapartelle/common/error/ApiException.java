@@ -29,6 +29,12 @@ public class ApiException extends RuntimeException {
                 "Please correct the highlighted fields.", Map.of(field, message), null);
     }
 
+    /** A 400 VALIDATION_ERROR with several field errors at once, e.g. page and size of a paged list. */
+    public static ApiException invalidFields(Map<String, String> fieldErrors) {
+        return new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
+                "Please correct the highlighted fields.", Map.copyOf(fieldErrors), null);
+    }
+
     /** A 400 with its own code and one field error, e.g. INVALID_DATES on checkOut (FR-003). */
     public static ApiException invalidField(String code, String field, String message) {
         return new ApiException(HttpStatus.BAD_REQUEST, code, message, Map.of(field, message), null);

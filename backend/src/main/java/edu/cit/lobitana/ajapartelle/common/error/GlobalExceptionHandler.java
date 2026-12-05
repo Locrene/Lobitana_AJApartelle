@@ -89,7 +89,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiError> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
-        return ResponseEntity.badRequest().body(new ApiError("BAD_REQUEST", "The request contains an invalid value."));
+        // The field error names the parameter, e.g. page=abc or size=x on a paged list (hardening, audit 2.3).
+        return ResponseEntity.badRequest().body(new ApiError("BAD_REQUEST", "The request contains an invalid value.",
+                Map.of(ex.getName(), "This value is not valid.")));
     }
 
     /**
