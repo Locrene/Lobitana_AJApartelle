@@ -147,9 +147,15 @@ Edit `backend/.env`:
 2. Create an app password at https://myaccount.google.com/apppasswords and put it in `MAIL_PASSWORD`.
 3. Restart the backend.
 
-Mail is sent in the background over `smtp.gmail.com:587` with STARTTLS. If sending fails, the page still shows the normal message and the backend logs `Password reset email failed (<reason>)`. `MailAuthenticationException` means the address or app password is wrong, and `MailSendException` usually means port 587 is blocked on the network. There is no automatic retry: request a new link.
+Mail is sent in the background over `smtp.gmail.com:587` with STARTTLS (10-second connect, read and write timeouts). If sending fails, the page still shows the normal message (it never reveals whether an account exists), tells the person to send a new link if nothing arrives, and the backend logs the error `Password reset email failed (<reason>)` without the address or the link. `MailAuthenticationException` means the address or app password is wrong, and `MailSendException` usually means port 587 is blocked on the network. There is no automatic retry: request a new link.
 
-The link opens `APP_FRONTEND_URL`, so with the localhost default it works only on the PC running the app.
+#### Password reset links (`APP_FRONTEND_URL`)
+
+The emailed link is `APP_FRONTEND_URL` + `/reset-password?token=...`, so it opens only where that address can be reached.
+
+- The default `http://localhost:5173` works only on the computer running the app. The backend then logs one warning at startup: `Password reset links will only open on this computer.`
+- To open links on another device on the same Wi-Fi (for example a phone), find the laptop's LAN address (`ipconfig` → IPv4 Address), set `APP_FRONTEND_URL=http://<that address>:5173` in `backend/.env`, start the frontend with `npm run dev -- --host`, and restart the backend. Allow Node.js through the Windows firewall if asked.
+- The value must be an `http` or `https` address with no user name, `?query` or `#fragment`; otherwise the backend stops at startup with a message saying how to fix it. A trailing `/` is fine.
 
 ### 4. Run the backend (terminal 1)
 
@@ -202,22 +208,36 @@ Errors use the SRS format `{"code": "...", "message": "..."}`, plus `fieldErrors
 
 Business dates and schedules use **Asia/Manila** (`app.timezone` in `application.properties`). Timestamps are stored as `TIMESTAMPTZ`, and JSON dates are returned in Manila time.
 
-## Tests and checks
+## Running the backend tests
+
+The tests are JUnit 5 with Spring Boot Test and MockMvc. The integration tests start a temporary PostgreSQL 16 with **Testcontainers**, so **Docker must be running** (Docker Desktop on Windows). They never use the shared Supabase database, and the mail sender is mocked, so they never send email.
 
 ```bash
 cd backend
-mvnw.cmd verify        # unit + integration tests, coverage report in target/site/jacoco/index.html
-cd ../frontend
+./mvnw test      # all tests (Windows: mvnw.cmd test)
+./mvnw verify    # all tests plus the JaCoCo coverage report in target/site/jacoco/index.html (Windows: mvnw.cmd verify)
+```
+
+A good run ends with a line like this, with **Skipped: 0**, followed by `BUILD SUCCESS`:
+
+```
+Tests run: 195, Failures: 0, Errors: 0, Skipped: 0
+```
+
+If Docker is not running, the integration tests are skipped (the `Skipped` count is above 0) and only the unit tests run. Start Docker and run the command again. CI always runs them.
+
+## Web app checks
+
+```bash
+cd frontend
 npm ci
 npm run lint
 npm run build
 ```
 
-The integration tests start a temporary PostgreSQL 16 with **Testcontainers**, so they need Docker running. Without Docker they are skipped, and only the unit tests run. They always run in CI. The mail sender is mocked in these tests, so they never send email.
-
 ## Continuous integration (NFR-26)
 
-`.github/workflows/ci.yml` runs on every push to `main` and on every pull request (from any branch):
+`.github/workflows/ci.yml` runs on every push to `main` or `develop` and on every pull request (from any branch):
 
 | Job | What it does |
 |---|---|
@@ -226,7 +246,7 @@ The integration tests start a temporary PostgreSQL 16 with **Testcontainers**, s
 | `secret-scan` | gitleaks over the full git history |
 | `build-artifacts` | Pushes to `main` only: builds and uploads the backend JAR |
 
-To block merges when CI fails, turn on branch protection for `main` in GitHub (**Settings → Branches**) and require the four checks.
+To block merges when CI fails, turn on branch protection for `main` and `develop` in GitHub (**Settings → Branches**) and require the `backend`, `web` and `secret-scan` checks (`build-artifacts` runs only on pushes to `main`).
 
 ## Upcoming increments
 
