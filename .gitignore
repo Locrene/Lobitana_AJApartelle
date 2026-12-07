@@ -7,6 +7,15 @@
 *.keystore
 client_secret*.json
 credentials*.json
+# Google service account keys and other secret files (keep them outside the repo; ignored here as a safety net)
+*service-account*.json
+*serviceaccount*.json
+*-sa-key*.json
+*calendar-key*.json
+secrets/
+.secrets/
+*.p12
+*.pem
 # java
 backend/target/
 *.class
