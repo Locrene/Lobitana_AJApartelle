@@ -1,5 +1,6 @@
 package edu.cit.lobitana.ajapartelle.booking.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import edu.cit.lobitana.ajapartelle.booking.entity.Booking;
 
 import java.math.BigDecimal;
@@ -38,8 +39,21 @@ public record StaffBookingResponse(
         String statusReason,
         boolean lateArrival,
         boolean overdueDeparture,
-        Actions actions
+        Actions actions,
+        /**
+         * Google Calendar sync of this booking (FR-047 to FR-051), only on the single-booking view: SYNCED, WAITING,
+         * RETRYING, FAILED or OFF (sync is turned off on this server); left out when the booking has no calendar event.
+         */
+        @JsonInclude(JsonInclude.Include.NON_NULL) String calendarSync
 ) {
+    /** The same booking with its calendar sync state (booking page). */
+    public StaffBookingResponse withCalendarSync(String state) {
+        return new StaffBookingResponse(id, reference, status, source, roomId, roomNumber, roomTypeName, roomStatus,
+                checkIn, checkOut, nights, nightlyRate, totalAmount, amountPaid, balance, paid, guestName, guestMobile,
+                onlineGuest, createdAt, expiresAt, confirmedAt, checkedInAt, checkedOutAt, statusReason, lateArrival,
+                overdueDeparture, actions, state);
+    }
+
     /** Which changes the server would accept now (Appendix C, Q3, Q6, Q13). */
     public record Actions(boolean confirm, boolean decline, boolean cancel, boolean checkIn, boolean checkOut,
                           boolean recordPayment, boolean change) {}
@@ -60,6 +74,6 @@ public record StaffBookingResponse(
                 confirmed && b.getCheckInDate().isBefore(today),
                 checkedIn && b.getCheckOutDate().isBefore(today),
                 new Actions(open, pending, pending || confirmed, confirmed && inStayWindow, checkedIn,
-                        confirmed || checkedIn || "CHECKED_OUT".equals(s), confirmed));
+                        confirmed || checkedIn || "CHECKED_OUT".equals(s), confirmed), null);
     }
 }

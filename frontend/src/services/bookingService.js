@@ -22,6 +22,11 @@ export const bookingService = {
   cancel: (id, reason) => api.post(`/bookings/${id}/cancel`, reason ? { reason } : {}),
 };
 
+// Owner: Google Calendar updates by status, newest first (FR-051): { items, page, size, totalItems, totalPages }.
+export const calendarSyncService = {
+  list: ({ status = 'FAILED', page = 0 } = {}) => api.get(`/owner/outbox?${query({ status, page })}`),
+};
+
 // Front-desk workflow for staff and the owner (FR-014 to FR-025).
 export const staffService = {
   today: () => api.get('/staff/today'), // FR-014, FR-021

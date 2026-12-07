@@ -137,6 +137,8 @@ Edit `backend/.env`:
 | `MAIL_PASSWORD` | Google **app password** for that account (see below), not the Gmail password |
 | `MAIL_FROM` | Sender address, normally the same as `MAIL_USERNAME` |
 | `APP_FRONTEND_URL` | Web app base URL used in the reset link (default `http://localhost:5173`) |
+| `GOOGLE_CALENDAR_CREDENTIALS_FILE` | Optional. Full path to the Google service account key (`.json`), kept **outside** the project folder (see below) |
+| `GOOGLE_CALENDAR_ID` | Optional. ID of the calendar that receives confirmed bookings (see below) |
 | `OWNER_EMAIL`, `OWNER_PASSWORD`, `OWNER_FULL_NAME`, `OWNER_MOBILE` | First owner account (seeded once, password stored as a bcrypt hash; the password must be at least 8 characters and at most 72 bytes) |
 
 `.env` is gitignored. Never commit real secrets.
@@ -156,6 +158,33 @@ The emailed link is `APP_FRONTEND_URL` + `/reset-password?token=...`, so it open
 - The default `http://localhost:5173` works only on the computer running the app. The backend then logs one warning at startup: `Password reset links will only open on this computer.`
 - To open links on another device on the same Wi-Fi (for example a phone), find the laptop's LAN address (`ipconfig` → IPv4 Address), set `APP_FRONTEND_URL=http://<that address>:5173` in `backend/.env`, start the frontend with `npm run dev -- --host`, and restart the backend. Allow Node.js through the Windows firewall if asked.
 - The value must be an `http` or `https` address with no user name, `?query` or `#fragment`; otherwise the backend stops at startup with a message saying how to fix it. A trailing `/` is fine.
+
+#### Google Calendar sync (free, optional; FR-047 to FR-051)
+
+Confirmed bookings, walk-ins included, are added to a shared Google Calendar as all-day events. The event moves when the dates or room change and is removed when a confirmed booking is cancelled. Each event shows only the room, the guest's first name and last initial, the dates and the booking reference (FR-050). The app uses a Google service account, so there is no sign-in screen and no billing account.
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), create or pick a project and enable the **Google Calendar API** (**APIs & Services → Library**).
+2. Go to **IAM & Admin → Service accounts → Create service account** (no roles needed). Open it, then **Keys → Add key → Create new key → JSON**. Save the file **outside this repository**, for example `C:/Users/<you>/secrets/ajapartelle-calendar.json`. The key is a password: never commit it, paste it into chat or put it in the project folder.
+3. In [Google Calendar](https://calendar.google.com/), create a calendar for the apartelle (**Other calendars → + → Create new calendar**). In its **Settings and sharing → Share with specific people**, add the service account's email (it ends in `iam.gserviceaccount.com`) with **Make changes to events**.
+4. On the same settings page, under **Integrate calendar**, copy the **Calendar ID**.
+5. In `backend/.env`, set `GOOGLE_CALENDAR_CREDENTIALS_FILE` to the key's full path and `GOOGLE_CALENDAR_ID` to the calendar ID. Use forward slashes (`C:/Users/...`), because `.env` is read as a properties file, where `\` is an escape character. Then restart the backend.
+
+At startup the backend logs one of these lines:
+
+| Log line | Meaning |
+|---|---|
+| `Google Calendar sync is on.` | Ready. |
+| `Google Calendar sync is off: ... are not both set.` | One or both variables are empty. The app works normally; calendar changes wait and are sent once both are set and the backend restarts. |
+| `Google Calendar sync is off: the service account key file could not be read (<reason>).` | Wrong path, or not a service account key file. |
+
+How sending works: each change is saved in the `outbox_messages` table together with the booking (FR-051, NFR-12), so a Google outage never blocks or undoes a booking. It is sent right after the booking is saved, in the background. If Google does not answer (5-second connect and 10-second read timeouts) or returns an error, a job retries every 5 minutes for 24 hours and then marks it failed. The logs show only the booking reference and a short reason, for example `Calendar event for booking AJ-2612-0001 failed (HTTP 403); next try in 5 minutes`:
+
+- `HTTP 403`: the service account can see the calendar but not change it (share it with **Make changes to events**), or the Google Calendar API is not enabled in the project.
+- `HTTP 404`: wrong `GOOGLE_CALENDAR_ID`, or the calendar is not shared with the service account.
+- `Token request failed (HTTP 400)` or `(HTTP 401)`: the key was deleted or disabled, or this computer's clock is wrong.
+- `Timeout` or `Network error`: no internet connection, or Google is slow; it retries on its own.
+
+Staff see the state on each booking page (`Calendar: synced`, `waiting to sync`, `failed, will retry`, `failed, not retried` or `sync is off on this server`). The owner dashboard shows whether sync is on, how many changes are waiting, and the failed ones with links to their bookings (`GET /api/v1/owner/outbox?status=FAILED`, OWNER only). Bookings confirmed before sync was turned on get an event only when their dates or room change. Tests never call Google: the test settings always keep sync off.
 
 ### 4. Run the backend (terminal 1)
 

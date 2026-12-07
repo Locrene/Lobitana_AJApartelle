@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { paymentService, staffService } from '../services/bookingService';
-import { balanceText, formatDate, formatDateTime, owesNothing, peso, STATUS_LABEL, timeLeft } from '../services/format';
+import { balanceText, CALENDAR_SYNC_LABEL, formatDate, formatDateTime, owesNothing, peso, STATUS_LABEL, timeLeft } from '../services/format';
 import ChangeStayForm from './ChangeStayForm';
 import PaymentForm from './PaymentForm';
 import UnpaidWarning from './UnpaidWarning';
@@ -104,6 +104,12 @@ export default function StaffBookingPage() {
               {b.lateArrival && <span className="flag">Late arrival</span>}
               {b.overdueDeparture && <span className="flag">Overdue departure</span>}
             </div>
+            {/* Google Calendar sync of this booking (FR-051): a failed update never blocks the booking itself. */}
+            {b.calendarSync && (
+              <p className="calendar-sync">
+                <span className="chip" data-status={`SYNC_${b.calendarSync}`}>{CALENDAR_SYNC_LABEL[b.calendarSync] || b.calendarSync}</span>
+              </p>
+            )}
             <dl>
               <dt>Guest</dt><dd>{b.guestName}, {b.guestMobile}</dd>
               <dt>Booked by</dt><dd>{SOURCE_LABEL[b.source] || b.source}{b.onlineGuest ? ' (guest account)' : ''}</dd>

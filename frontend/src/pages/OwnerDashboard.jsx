@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Welcome from '../components/Welcome';
 import { dashboardService } from '../services/authService';
+import { calendarSyncService } from '../services/bookingService';
 import { formatDateTime, peso } from '../services/format';
 import useDashboard from './useDashboard';
 
@@ -40,6 +42,58 @@ export default function OwnerDashboard() {
         <div className="stat"><strong>{r.roomTypes}</strong><span>Room types</span></div>
         <div className="stat"><strong>{a.guests}</strong><span>Guest accounts</span></div>
         <div className="stat"><strong>{a.activeStaff} / {a.staff}</strong><span>Active staff</span></div>
+      </section>
+      {data.calendar && <CalendarSync calendar={data.calendar} />}
+    </>
+  );
+}
+
+const SYNC_ACTION = { CALENDAR_CREATE: 'add to calendar', CALENDAR_UPDATE: 'update on calendar', CALENDAR_DELETE: 'remove from calendar' };
+
+/**
+ * Google Calendar sync at a glance (FR-051): whether sync is on, how many updates wait, and the ones that failed
+ * after 24 hours of retries, each linked to its booking. A failed update never blocked the booking itself.
+ */
+function CalendarSync({ calendar }) {
+  const [failed, setFailed] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (calendar.failed === 0) return;
+    calendarSyncService.list({ status: 'FAILED' }).then(setFailed)
+      .catch((e) => { if (!e.sessionEnded) setError(e.message); });
+  }, [calendar.failed]);
+
+  return (
+    <>
+      <h2 className="section-label">Google Calendar</h2>
+      <section className="card" aria-label="Google Calendar sync">
+        <p className="calendar-sync">
+          {calendar.enabled
+            ? <span className="chip" data-status="SYNC_SYNCED">Sync is on</span>
+            : <span className="chip" data-status="SYNC_OFF">Sync is off on this server</span>}
+        </p>
+        <p className="meta">
+          {calendar.enabled
+            ? 'Confirmed bookings are added to the shared calendar within a few minutes. A failed update is tried again every 5 minutes for 24 hours.'
+            : 'Bookings are saved as usual. Calendar updates wait and are sent once sync is turned on.'}
+        </p>
+        <section className="stats" aria-label="Calendar updates">
+          <div className="stat"><strong>{calendar.waiting}</strong><span>Waiting to sync</span></div>
+          <div className="stat"><strong>{calendar.failed}</strong><span>Failed</span></div>
+        </section>
+        {error && <p className="alert">{error}</p>}
+        {calendar.failed > 0 && !failed && !error && <p className="loading">Loading...</p>}
+        {failed && failed.items.length > 0 && (
+          <ul className="sync-list" aria-label="Failed calendar updates">
+            {failed.items.map((m) => (
+              <li key={m.id}>
+                <Link to={`/staff/bookings/${m.bookingId}`}>{m.reference || `Booking ${m.bookingId}`}</Link>
+                <span>Could not {SYNC_ACTION[m.type] || m.type}</span>
+                <small>Reason: {m.lastError} · {m.attempts} {m.attempts === 1 ? 'try' : 'tries'} since {formatDateTime(m.firstAttemptedAt)}</small>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </>
   );
