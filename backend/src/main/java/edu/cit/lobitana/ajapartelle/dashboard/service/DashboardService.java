@@ -3,6 +3,9 @@ package edu.cit.lobitana.ajapartelle.dashboard.service;
 import edu.cit.lobitana.ajapartelle.booking.dto.BookingResponse;
 import edu.cit.lobitana.ajapartelle.booking.repository.BookingRepository;
 import edu.cit.lobitana.ajapartelle.booking.service.BookingService;
+import edu.cit.lobitana.ajapartelle.calendar.client.CalendarGateway;
+import edu.cit.lobitana.ajapartelle.calendar.entity.OutboxMessage;
+import edu.cit.lobitana.ajapartelle.calendar.repository.OutboxMessageRepository;
 import edu.cit.lobitana.ajapartelle.expense.service.ExpenseService;
 import edu.cit.lobitana.ajapartelle.payment.service.PaymentService;
 import edu.cit.lobitana.ajapartelle.room.service.RoomService;
@@ -34,11 +37,14 @@ public class DashboardService {
     private final BookingRepository bookings;
     private final PaymentService paymentService;
     private final ExpenseService expenseService;
+    private final OutboxMessageRepository outbox;
+    private final CalendarGateway calendarGateway;
     private final Clock clock;
 
     public DashboardService(UserService userService, UserRepository users, BookingService bookingService,
                             RoomService roomService, BookingRepository bookings, PaymentService paymentService,
-                            ExpenseService expenseService, Clock clock) {
+                            ExpenseService expenseService, OutboxMessageRepository outbox,
+                            CalendarGateway calendarGateway, Clock clock) {
         this.userService = userService;
         this.users = users;
         this.bookingService = bookingService;
@@ -46,6 +52,8 @@ public class DashboardService {
         this.bookings = bookings;
         this.paymentService = paymentService;
         this.expenseService = expenseService;
+        this.outbox = outbox;
+        this.calendarGateway = calendarGateway;
         this.clock = clock;
     }
 
@@ -117,6 +125,12 @@ public class DashboardService {
         body.put("today", ownerToday());
         body.put("accounts", accounts);
         body.put("rooms", rooms);
+        // Google Calendar sync at a glance (FR-051): failed updates are shown to the owner.
+        Map<String, Object> calendar = new LinkedHashMap<>();
+        calendar.put("enabled", calendarGateway.isEnabled());
+        calendar.put("waiting", outbox.countByStatus(OutboxMessage.Status.PENDING));
+        calendar.put("failed", outbox.countByStatus(OutboxMessage.Status.FAILED));
+        body.put("calendar", calendar);
         return body;
     }
 }

@@ -191,8 +191,17 @@ p.alert, p.success { display: block; }
 [data-status="CLEANING"], [data-status="PENDING"] { --st: var(--wait); --st-ink: var(--wait-ink); --st-tint: var(--wait-tint); }
 [data-status="CHECKED_IN"] { --st: var(--shell); --st-ink: var(--shell); --st-tint: var(--shell-tint); }
 [data-status="CHECKED_OUT"], [data-status="EXPIRED"] { --st: var(--muted); --st-ink: var(--muted); --st-tint: var(--done-tint); }
+/* Google Calendar sync (FR-051): synced = green, waiting or retrying = amber, failed = magenta, off = grey. */
+[data-status="SYNC_SYNCED"] { --st: var(--ready); --st-ink: var(--ready-ink); --st-tint: var(--ready-tint); }
+[data-status="SYNC_WAITING"], [data-status="SYNC_RETRYING"] { --st: var(--wait); --st-ink: var(--wait-ink); --st-tint: var(--wait-tint); }
+[data-status="SYNC_FAILED"] { --st: var(--end); --st-ink: var(--end-ink); --st-tint: var(--end-tint); }
+[data-status="SYNC_OFF"] { --st: var(--muted); --st-ink: var(--muted); --st-tint: var(--done-tint); }
 .chip[data-status] { background: var(--st-tint); color: var(--st-ink); }
 .chip[data-status]::before { background: var(--st); }
+.calendar-sync { margin: 10px 0 0; }
+.calendar-sync .chip { min-height: 32px; font-size: 14px; }
+.sync-list { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.sync-list li { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); }
 
 /* App shell: pandan-green bar on top for guests and visitors; a sidebar for staff and the owner on wide screens */
 .topbar { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between;
