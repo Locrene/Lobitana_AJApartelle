@@ -232,6 +232,15 @@ public class Booking {
         return m;
     }
 
+    /**
+     * The Google Calendar event of this booking (FR-047). Chosen by this system when the booking is confirmed and
+     * stored in the same transaction, so a retried create can never make a second event; updates and deletes use it.
+     */
+    public void assignCalendarEventId(String eventId) {
+        if (calendarEventId == null) calendarEventId = eventId;
+    }
+
+    public String getCalendarEventId() { return calendarEventId; }
     public Long getId() { return id; }
     public String getReference() { return reference; }
     public Room getRoom() { return room; }

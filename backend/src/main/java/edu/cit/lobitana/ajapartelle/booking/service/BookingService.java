@@ -6,6 +6,7 @@ import edu.cit.lobitana.ajapartelle.booking.dto.CreateBookingRequest;
 import edu.cit.lobitana.ajapartelle.booking.entity.Booking;
 import edu.cit.lobitana.ajapartelle.booking.entity.BookingStatus;
 import edu.cit.lobitana.ajapartelle.booking.repository.BookingRepository;
+import edu.cit.lobitana.ajapartelle.calendar.service.CalendarOutbox;
 import edu.cit.lobitana.ajapartelle.common.error.ApiException;
 import edu.cit.lobitana.ajapartelle.common.paging.PageResponse;
 import edu.cit.lobitana.ajapartelle.common.paging.Paging;
@@ -39,16 +40,19 @@ public class BookingService {
     private final BookingReferenceService references;
     private final AuditService audit;
     private final BookingBalanceService balances;
+    private final CalendarOutbox calendar;
     private final Clock clock;
     private final ZoneId zone;
 
     public BookingService(BookingRepository bookings, RoomRepository rooms, BookingReferenceService references,
-                          AuditService audit, BookingBalanceService balances, Clock clock, ZoneId businessZone) {
+                          AuditService audit, BookingBalanceService balances, CalendarOutbox calendar, Clock clock,
+                          ZoneId businessZone) {
         this.bookings = bookings;
         this.rooms = rooms;
         this.references = references;
         this.audit = audit;
         this.balances = balances;
+        this.calendar = calendar;
         this.clock = clock;
         this.zone = businessZone;
     }
@@ -132,10 +136,12 @@ public class BookingService {
             throw new ApiException(HttpStatus.CONFLICT, "CANCEL_TOO_LATE",
                     "Bookings can be cancelled online only before the check-in date. Please contact the front desk.");
         }
+        boolean wasConfirmed = b.getStatus() == BookingStatus.CONFIRMED;
         Map<String, Object> before = b.auditSnapshot();
         b.cancel(guestUserId, reason, OffsetDateTime.now(clock));
         bookings.saveAndFlush(b);
         audit.record(AuditService.BOOKING, b.getId(), "CANCEL", guestUserId, before, b.auditSnapshot());
+        if (wasConfirmed) calendar.confirmedBookingCancelled(b); // same transaction (FR-049, FR-051)
         return b;
     }
 
