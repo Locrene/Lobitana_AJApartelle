@@ -112,7 +112,7 @@ export default function OwnerRoomsPage() {
         <section className="card">
           <h2 className="card-title">All rooms{rooms && <span className="count">{rooms.length}</span>}</h2>
           {!rooms ? <p className="loading">Loading...</p> : rooms.length === 0 ? <p className="empty">No rooms yet.</p> : (
-            <div className="table-wrap wide"><table>
+            <div className="table-wrap wide rates-list"><table>
               <thead><tr><th>Room</th><th>Type</th><th className="num">Per night</th><th>Housekeeping</th><th>Open for booking</th><th><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>
                 {rooms.map((r) => (

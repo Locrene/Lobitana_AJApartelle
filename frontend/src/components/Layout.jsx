@@ -32,7 +32,7 @@ const NAV = {
       items: [
         { to: '/owner', label: 'Dashboard', icon: 'dashboard' },
         { to: '/owner/reports', label: 'Monthly Report', icon: 'chart' },
-        { to: '/owner/activity', label: 'Activity Log', icon: 'users' },
+        { to: '/owner/activity', label: 'Activity Log', icon: 'activity' },
       ],
     },
     FRONT_DESK,
@@ -110,17 +110,15 @@ export default function Layout() {
         {/* Two tiers: brand and account actions on top, page links below in a quieter row. */}
         <header className="topbar tiered">
           <div className="tier-1">
-            <div className="brand"><Logo size={36} /><span className="wordmark">AJ Apartelle</span></div>
+            <Link to="/" className="brand" aria-label="AJ Apartelle home"><Logo size={36} /><span className="wordmark">AJ Apartelle</span></Link>
             <div className="who">
-              <Link className="who-login" to="/login">Log in</Link>
-              <Link className="button-link on-dark" to="/register">Register</Link>
+              <Link className="button-link ghost-on-dark" to="/login">Sign in</Link>
+              <Link className="button-link on-dark" to="/register">Create account</Link>
             </div>
           </div>
-          <nav aria-label="Main" className="tier-2">
-            <NavLink to={HOME.to} end><Icon name={HOME.icon} />{HOME.label}</NavLink>
-          </nav>
         </header>
-        <main className="content"><Outlet /></main>
+        {/* key: each page change replays the short page-in animation (CSS, off under reduced motion). */}
+        <main className="content" key={pathname}><Outlet /></main>
       </div>
     );
   }
@@ -153,12 +151,12 @@ export default function Layout() {
       <div className="app">
         <header className="topbar tiered">
           <div className="tier-1">
-            <div className="brand"><Logo size={36} /><span className="wordmark">AJ Apartelle</span></div>
+            <Link to="/" className="brand" aria-label="AJ Apartelle home"><Logo size={36} /><span className="wordmark">AJ Apartelle</span></Link>
             <div className="who">{profile}{logoutButton}</div>
           </div>
           <nav aria-label="Main" className="tier-2">{groups.flatMap((g) => g.items).map(link)}</nav>
         </header>
-        <main className="content"><Outlet /></main>
+        <main className="content" key={pathname}><Outlet /></main>
       </div>
     );
   }
@@ -189,7 +187,7 @@ export default function Layout() {
         </nav>
         <div className="who">{profile}{logoutButton}</div>
       </header>
-      <main className="content"><Outlet /></main>
+      <main className="content" key={pathname}><Outlet /></main>
     </div>
   );
 }

@@ -71,8 +71,8 @@ export default function RoomStatusPage() {
                 <div>
                   <h2>Room {r.roomNumber}</h2>
                   <small>{r.roomTypeName}, up to {r.capacity} guests</small>
-                  <div><span className="status-word" data-status={r.status}>{label(r.status)}</span></div>
                 </div>
+                <span className="status-word" data-status={r.status}>{label(r.status)}</span>
               </div>
               <dl>
                 <dt>Guest now</dt>
@@ -85,10 +85,11 @@ export default function RoomStatusPage() {
                     <small>{r.nextArrival.late ? `Late: was due ${formatDate(r.nextArrival.checkIn)}` : formatDate(r.nextArrival.checkIn)}</small></>
                   : '—'}</dd>
               </dl>
-              <fieldset className="seg">
-                <legend>Set status</legend>
+              {/* One joined control with the same three choices; the current status is pressed (FR-025). */}
+              <fieldset className="seg seg-joined">
+                <legend>Change status</legend>
                 {STATUSES.map((s) => (
-                  <button key={s.value} type="button" data-status={s.value} className={s.value === r.status ? '' : 'outline'}
+                  <button key={s.value} type="button" data-status={s.value} className="seg-btn"
                     disabled={busyId === r.id || s.value === r.status} aria-pressed={s.value === r.status}
                     onClick={() => setStatus(r, s.value)}>{s.label}</button>
                 ))}

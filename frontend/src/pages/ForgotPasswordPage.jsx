@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import AuthBrand from '../components/AuthBrand';
+import BackHome from '../components/BackHome';
 import FormField from '../components/FormField';
 import Notice from '../components/Notice';
 import SubmitButton from '../components/SubmitButton';
@@ -40,6 +41,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <main className="auth-page">
+      <BackHome />
       <AuthBrand />
       <form ref={formRef} className="card auth-card" onSubmit={onSubmit} noValidate aria-labelledby="forgot-heading">
         <div>

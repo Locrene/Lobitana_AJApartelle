@@ -62,7 +62,8 @@ export default function ExpensesPage() {
         </div>
       </div>
       {message && <p className="alert">{message}</p>}
-      <div className="split">
+      {/* Form above the list in one column, fields two across, so neither card leaves a large empty area. */}
+      <div className="expense-layout">
         <form className="card form-stack" onSubmit={onSubmit} noValidate aria-labelledby="new-expense">
           <h2 className="card-title" id="new-expense">New expense</h2>
           <div className="field">

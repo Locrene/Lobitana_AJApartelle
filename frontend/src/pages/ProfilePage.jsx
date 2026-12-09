@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import FormField from '../components/FormField';
-import Icon from '../components/Icon';
 import Notice from '../components/Notice';
 import SubmitButton from '../components/SubmitButton';
 import useFocusFirstError from '../components/useFocusFirstError';
@@ -65,7 +64,7 @@ function ProfileForm({ profile }) {
 
   return (
     <form ref={formRef} className="card stack" onSubmit={onSubmit} noValidate aria-labelledby="profile-heading">
-      <h2 id="profile-heading" className="card-title"><span className="title-icon"><Icon name="user" /></span>Personal details</h2>
+      <h2 id="profile-heading" className="card-title">Personal details</h2>
       <div className="readonly">
         <dl>
           <dt>Email</dt><dd>{profile.email}</dd>
@@ -100,7 +99,7 @@ function ChangePasswordForm() {
   return (
     <form ref={formRef} className="card stack" onSubmit={onSubmit} noValidate aria-labelledby="password-heading">
       <div>
-        <h2 id="password-heading" className="card-title"><span className="title-icon"><Icon name="key" /></span>Change password</h2>
+        <h2 id="password-heading" className="card-title">Change password</h2>
         <p className="meta">You&apos;ll stay signed in here and be signed out everywhere else.</p>
       </div>
       <div>
@@ -132,8 +131,10 @@ export default function ProfilePage() {
   return (
     <>
       <div className="page-head display">
-        <h1>My Profile</h1>
-        <p className="meta">Update your contact details or change your password.</p>
+        <div>
+          <h1>My Profile</h1>
+          <p className="meta">Update your contact details or change your password.</p>
+        </div>
       </div>
       {error && <Notice tone="error" title="We couldn't load your profile"><p>{error}</p><p>Refresh the page to try again.</p></Notice>}
       {!error && !profile && <p className="card meta" role="status">Loading your profile...</p>}

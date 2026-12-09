@@ -82,6 +82,8 @@ export default function StaffBookingPage() {
   const endedWithoutStay = owesNothing(b.status);
   const owes = !endedWithoutStay && Number(b.balance) > 0;
   const nothingToDo = !a.confirm && !a.decline && !a.checkIn && !a.checkOut && !a.cancel;
+  // One main button at a time: confirm, check in or check out when allowed; otherwise Save payment when money is owed.
+  const mainAction = a.confirm || a.checkIn || a.checkOut;
 
   return (
     <>
@@ -95,40 +97,42 @@ export default function StaffBookingPage() {
       {actions.notice && <p className="success" role="status">{actions.notice}</p>}
       <UnpaidWarning unpaid={actions.unpaid} onPaid={actions.paidThenCheckOut} onContinue={actions.checkOutAnyway} onDismiss={actions.dismissUnpaid} busy={busy} />
 
-      <div className="detail-grid">
-        <div className="stack">
-          <section className="card" aria-labelledby="booking-status">
-            <div className="status-head">
-              <h2 className="sr-only" id="booking-status">Booking status</h2>
-              <span className="chip" data-status={b.status}>{STATUS_LABEL[b.status] || b.status}</span>
-              {b.lateArrival && <span className="flag">Late arrival</span>}
-              {b.overdueDeparture && <span className="flag">Overdue departure</span>}
-            </div>
-            {/* Google Calendar sync of this booking (FR-051): a failed update never blocks the booking itself. */}
-            {b.calendarSync && (
-              <p className="calendar-sync">
-                <span className="chip" data-status={`SYNC_${b.calendarSync}`}>{CALENDAR_SYNC_LABEL[b.calendarSync] || b.calendarSync}</span>
-              </p>
-            )}
-            <dl>
-              <dt>Guest</dt><dd>{b.guestName}, {b.guestMobile}</dd>
-              <dt>Booked by</dt><dd>{SOURCE_LABEL[b.source] || b.source}{b.onlineGuest ? ' (guest account)' : ''}</dd>
-              <dt>Room</dt><dd>{b.roomNumber} ({b.roomTypeName})</dd>
-              <dt>Dates</dt><dd>{formatDate(b.checkIn)} to {formatDate(b.checkOut)} ({b.nights} {b.nights === 1 ? 'night' : 'nights'})</dd>
-              <dt>Rate</dt><dd>{peso(b.nightlyRate)} per night</dd>
-              {b.status === 'PENDING' && <><dt>Answer by</dt><dd>{formatDateTime(b.expiresAt)} ({timeLeft(b.expiresAt)})</dd></>}
-              {b.confirmedAt && <><dt>Confirmed</dt><dd>{formatDateTime(b.confirmedAt)}</dd></>}
-              {b.checkedInAt && <><dt>Checked in</dt><dd>{formatDateTime(b.checkedInAt)}</dd></>}
-              {b.checkedOutAt && <><dt>Checked out</dt><dd>{formatDateTime(b.checkedOutAt)}</dd></>}
-              {b.statusReason && <><dt>Reason</dt><dd>{b.statusReason}</dd></>}
-            </dl>
-            <div className="money">
-              <div><strong>{peso(b.totalAmount)}</strong><span>Total</span></div>
-              <div><strong>{peso(b.amountPaid)}</strong><span>Paid</span></div>
-              <div className={endedWithoutStay ? undefined : owes ? 'owed' : 'clear'}><strong>{balanceText(b)}</strong><span>Balance</span></div>
-            </div>
-          </section>
+      <div className="detail-grid detail-flow">
+        {/* Reading and tab order: summary, then what to do, then payments. On wide screens the actions move to
+            the right column with grid areas, so the order stays the same for the keyboard. */}
+        <section className="card detail-summary" aria-labelledby="booking-status">
+          <div className="status-head">
+            <h2 className="sr-only" id="booking-status">Booking status</h2>
+            <span className="chip" data-status={b.status}>{STATUS_LABEL[b.status] || b.status}</span>
+            {b.lateArrival && <span className="flag">Late arrival</span>}
+            {b.overdueDeparture && <span className="flag">Overdue departure</span>}
+          </div>
+          {/* Google Calendar sync of this booking (FR-051): a failed update never blocks the booking itself. */}
+          {b.calendarSync && (
+            <p className="calendar-sync">
+              <span className="chip" data-status={`SYNC_${b.calendarSync}`}>{CALENDAR_SYNC_LABEL[b.calendarSync] || b.calendarSync}</span>
+            </p>
+          )}
+          <dl>
+            <dt>Guest</dt><dd>{b.guestName}, {b.guestMobile}</dd>
+            <dt>Booked by</dt><dd>{SOURCE_LABEL[b.source] || b.source}{b.onlineGuest ? ' (guest account)' : ''}</dd>
+            <dt>Room</dt><dd>{b.roomNumber} ({b.roomTypeName})</dd>
+            <dt>Dates</dt><dd>{formatDate(b.checkIn)} to {formatDate(b.checkOut)} ({b.nights} {b.nights === 1 ? 'night' : 'nights'})</dd>
+            <dt>Rate</dt><dd>{peso(b.nightlyRate)} per night</dd>
+            {b.status === 'PENDING' && <><dt>Answer by</dt><dd>{formatDateTime(b.expiresAt)} ({timeLeft(b.expiresAt)})</dd></>}
+            {b.confirmedAt && <><dt>Confirmed</dt><dd>{formatDateTime(b.confirmedAt)}</dd></>}
+            {b.checkedInAt && <><dt>Checked in</dt><dd>{formatDateTime(b.checkedInAt)}</dd></>}
+            {b.checkedOutAt && <><dt>Checked out</dt><dd>{formatDateTime(b.checkedOutAt)}</dd></>}
+            {b.statusReason && <><dt>Reason</dt><dd>{b.statusReason}</dd></>}
+          </dl>
+          <div className="money">
+            <div><strong>{peso(b.totalAmount)}</strong><span>Total</span></div>
+            <div><strong>{peso(b.amountPaid)}</strong><span>Paid</span></div>
+            <div className={endedWithoutStay ? undefined : owes ? 'owed' : 'clear'}><strong>{balanceText(b)}</strong><span>Balance</span></div>
+          </div>
+        </section>
 
+        <div className="stack detail-actions">
           <section className="card" aria-labelledby="todo-title">
             <h2 className="card-title" id="todo-title">What to do</h2>
             <div className="todo">
@@ -153,7 +157,7 @@ export default function StaffBookingPage() {
                       onChange={(e) => setCancelReason(e.target.value)} placeholder="For example: guest did not arrive" />
                     {cancelError && <small className="error">{cancelError}</small>}
                   </div>
-                  <button type="submit" className="danger solid" disabled={busy}>Cancel booking</button>
+                  <button type="submit" className="danger" disabled={busy}>Cancel booking</button>
                 </form>
               )}
             </div>
@@ -167,7 +171,7 @@ export default function StaffBookingPage() {
           )}
         </div>
 
-        <section className="card" aria-labelledby="payments-title">
+        <section className="card detail-payments" aria-labelledby="payments-title">
           <h2 className="card-title" id="payments-title">Payments<span className="count">{payments.length}</span></h2>
           {voidNotice && <p className="success" role="status">{voidNotice}</p>}
           {payments.length === 0 ? <p className="empty">No payments yet.</p> : (
@@ -186,7 +190,8 @@ export default function StaffBookingPage() {
                       <td className="actions-cell">
                         {!p.voided && voiding !== p.id && (
                           <div className="actions">
-                            <button type="button" className="outline" onClick={() => { setVoiding(p.id); setVoidReason(''); setVoidError(''); }}>Void</button>
+                            <button type="button" className="link-danger" onClick={() => { setVoiding(p.id); setVoidReason(''); setVoidError(''); }}
+                              aria-label={`Void the ${peso(p.amount)} payment of ${formatDateTime(p.receivedAt)}`}>Void</button>
                           </div>
                         )}
                         {voiding === p.id && (
@@ -213,10 +218,12 @@ export default function StaffBookingPage() {
           {a.recordPayment && !endedWithoutStay && !actions.unpaid && (
             <>
               <h3 className="subhead">Record payment</h3>
-              <PaymentForm key={`${b.id}-${b.balance}`} booking={b} onSaved={onPaymentSaved} disabled={busy} savedMessage={paidNotice} />
+              <PaymentForm key={`${b.id}-${b.balance}`} booking={b} onSaved={onPaymentSaved} disabled={busy} savedMessage={paidNotice}
+                secondary={mainAction || !owes} />
             </>
           )}
         </section>
+
       </div>
     </>
   );
