@@ -32,7 +32,7 @@ const NAV = {
       items: [
         { to: '/owner', label: 'Dashboard', icon: 'dashboard' },
         { to: '/owner/reports', label: 'Monthly Report', icon: 'chart' },
-        { to: '/owner/activity', label: 'Activity Log', icon: 'users' },
+        { to: '/owner/activity', label: 'Activity Log', icon: 'activity' },
       ],
     },
     FRONT_DESK,

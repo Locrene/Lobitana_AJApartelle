@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import FormField from '../components/FormField';
-import Icon from '../components/Icon';
 import { staffAccountService } from '../services/authService';
 import { validateAccount } from '../services/validation';
 import InlineStatus from '../components/InlineStatus';
@@ -55,11 +54,11 @@ export default function StaffAccountsPage() {
 
   return (
     <>
-      <div className="page-head display"><h1>Staff Accounts</h1><p className="meta">Add front-desk staff and control who can sign in.</p></div>
+      <div className="page-head display"><div><h1>Staff Accounts</h1><p className="meta">Add front-desk staff and control who can sign in.</p></div></div>
       {message && <p className="alert">{message}</p>}
       <div className="grid">
         <form className="card" onSubmit={onSubmit} noValidate>
-          <h2 className="card-title"><span className="title-icon"><Icon name="user" /></span>Add staff account</h2>
+          <h2 className="card-title">Add staff account</h2>
           <FormField label="Full name" name="fullName" value={form.fullName} onChange={onChange} error={errors.fullName} />
           <FormField label="Email" name="email" type="email" value={form.email} onChange={onChange} error={errors.email} />
           <FormField label="Mobile number" name="mobileNumber" value={form.mobileNumber} onChange={onChange} error={errors.mobileNumber} hint="11 digits, starting with 09." maxLength={11} />
@@ -70,7 +69,7 @@ export default function StaffAccountsPage() {
           </div>
         </form>
         <section className="card">
-          <h2 className="card-title"><span className="title-icon"><Icon name="users" /></span>Staff list<span className="count">{staff.length}</span></h2>
+          <h2 className="card-title">Staff list<span className="count">{staff.length}</span></h2>
           {staff.length === 0 ? <p>No staff accounts yet.</p> : (
             <div className="table-wrap"><table>
               <thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Status</th><th></th></tr></thead>

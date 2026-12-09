@@ -83,7 +83,7 @@ export default function RoomTypesPage() {
         <section className="card">
           <h2 className="card-title">Room types{types && <span className="count">{types.length}</span>}</h2>
           {!types ? <p className="loading">Loading...</p> : types.length === 0 ? <p className="empty">No room types yet. Add one to start listing rooms.</p> : (
-            <div className="table-wrap wide"><table>
+            <div className="table-wrap wide rates-list"><table>
               <thead><tr><th>Name</th><th>Guests</th><th className="num">Per night</th><th>Description</th><th><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>
                 {types.map((t) => (

@@ -71,7 +71,7 @@ export default function StaffBookingsPage() {
           </div>
           <FormField label="Check-in from" name="from" type="date" value={filter.from} onChange={onChange} error={errors.from} />
           <FormField label="Check-in to" name="to" type="date" value={filter.to} onChange={onChange} error={errors.to} />
-          <button type="submit" disabled={loading}>Show bookings</button>
+          <button type="submit" className="outline" disabled={loading}>Show bookings</button>
         </div>
       </form>
       <section className="card" aria-labelledby="results-title" aria-busy={loading}>

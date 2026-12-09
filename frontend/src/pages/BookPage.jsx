@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import FormField from '../components/FormField';
+import Icon from '../components/Icon';
 import { useAuth } from '../context/AuthContext';
 import { bookingService, roomService } from '../services/bookingService';
 import { addDays, formatDate, formatDateTime, peso, todayInManila } from '../services/format';
@@ -38,6 +39,9 @@ export default function BookPage() {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [booked, setBooked] = useState(null);
+  // The room picked before the dates changed (kept if still free after the next search), and the note about it.
+  const [picked, setPicked] = useState(null);
+  const [roomNote, setRoomNote] = useState(null);
 
   const room = offer?.rooms.find((r) => r.id === roomId);
 
@@ -69,13 +73,33 @@ export default function BookPage() {
     })();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const onDateChange = (e) => { setStay({ ...stay, [e.target.name]: e.target.value }); setOffer(null); setRoomId(null); };
+  // Changing the dates hides the old list until the next search; the chosen room is remembered, not cleared.
+  const onDateChange = (e) => {
+    if (room) setPicked({ id: room.id, roomNumber: room.roomNumber });
+    setStay({ ...stay, [e.target.name]: e.target.value });
+    setOffer(null);
+    setRoomNote(null);
+  };
 
   const onSearch = async (e) => {
     e.preventDefault();
     setMessage('');
-    await search(stay);
+    setRoomNote(null);
+    const res = await search(stay);
+    if (!res || !roomId) return;
+    const still = res.rooms.find((r) => r.id === roomId);
+    const number = still?.roomNumber || picked?.roomNumber;
+    if (still) {
+      setRoomNote({ ok: true, text: `Room ${number} is still free for these dates. New total ${peso(still.totalAmount)}.` });
+    } else {
+      setRoomId(null);
+      setRoomNote({ ok: false, text: `Room ${number} is not free for these dates. Choose another room or other dates.` });
+    }
+    setPicked(null);
   };
+
+  // Step 2 and 3: back to step 1 with the same dates and room, to pick other dates.
+  const changeDates = () => { setErrors({}); setMessage(''); setRoomNote(null); setStep(1); };
 
   const toDetails = () => {
     if (!room) { setErrors({ roomId: 'Choose a room.' }); return; }
@@ -139,6 +163,18 @@ export default function BookPage() {
 
   const stepState = (n) => (n < step ? 'done' : n === step ? 'current' : 'todo');
 
+  // Room and dates box on steps 2 and 3, with a way back to step 1 to change the dates.
+  const summary = room && (
+    <div className="summary">
+      <span className="room-tag sm" aria-hidden="true">{room.roomNumber}</span>
+      <div>
+        <p><strong>Room {room.roomNumber} ({room.roomType.name})</strong></p>
+        <p className="meta">{formatDate(offer.checkIn)} to {formatDate(offer.checkOut)}</p>
+      </div>
+      <button type="button" className="ghost change-dates" onClick={changeDates} disabled={busy}><Icon name="calendar" />Change dates</button>
+    </div>
+  );
+
   return (
     <>
       <div className="page-head display">
@@ -149,7 +185,12 @@ export default function BookPage() {
       </div>
       <ol className="steps" aria-label="Booking steps">
         {[1, 2, 3].map((n) => (
-          <li key={n} data-state={stepState(n)} aria-current={n === step ? 'step' : undefined}>{STEP_TITLE[n]}</li>
+          <li key={n} data-state={stepState(n)} aria-current={n === step ? 'step' : undefined}>
+            {n < step ? (
+              <button type="button" className="step-back" onClick={() => { setErrors({}); setMessage(''); setRoomNote(null); setStep(n); }} disabled={busy}
+                aria-label={`Go back to step ${n}: ${STEP_TITLE[n]}`}>{STEP_TITLE[n]}</button>
+            ) : STEP_TITLE[n]}
+          </li>
         ))}
       </ol>
       {message && <p className="alert">{message}</p>}
@@ -157,13 +198,16 @@ export default function BookPage() {
       {step === 1 && (
         <section className="card">
           <form onSubmit={onSearch} noValidate>
-            <div className="filter-bar">
+            {/* Labels on one line, inputs and button level; the same-day hint is one line under the whole row. */}
+            <div className="date-row">
               <FormField label="Check-in date" name="checkIn" type="date" min={addDays(today, 1)} value={stay.checkIn} onChange={onDateChange} error={errors.checkIn}
-                hint="Same-day stays: please call the front desk or walk in." />
+                {...(errors.checkIn ? {} : { 'aria-describedby': 'stay-hint' })} />
               <FormField label="Check-out date" name="checkOut" type="date" min={addDays(stay.checkIn || today, 1)} value={stay.checkOut} onChange={onDateChange} error={errors.checkOut} />
               <button type="submit">Show free rooms</button>
             </div>
+            <p className="hint date-hint" id="stay-hint">Same-day stays: please call the front desk or walk in.</p>
           </form>
+          {roomNote && <p className={roomNote.ok ? 'success room-note' : 'alert room-note'} role="status">{roomNote.text}</p>}
           {offer && (offer.rooms.length === 0 ? <p className="empty room-pick">No rooms are free for these dates. Please try other dates.</p> : (
             <fieldset className="room-pick">
               <legend>Free rooms for {offer.nights} {offer.nights === 1 ? 'night' : 'nights'}</legend>
@@ -193,13 +237,7 @@ export default function BookPage() {
         <form className="card" onSubmit={toReview} noValidate>
           <div className="cols-2 flush">
             <div className="form-stack">
-              <div className="summary">
-                <span className="room-tag sm" aria-hidden="true">{room.roomNumber}</span>
-                <div>
-                  <p><strong>Room {room.roomNumber} ({room.roomType.name})</strong></p>
-                  <p className="meta">{formatDate(offer.checkIn)} to {formatDate(offer.checkOut)}</p>
-                </div>
-              </div>
+              {summary}
               <FormField label="Full name" name="guestName" value={details.guestName} onChange={(e) => setDetails({ ...details, guestName: e.target.value })}
                 error={errors.guestName} autoComplete="name" />
               <FormField label="Mobile number" name="guestMobile" value={details.guestMobile} onChange={(e) => setDetails({ ...details, guestMobile: e.target.value })}
@@ -219,6 +257,7 @@ export default function BookPage() {
 
       {step === 3 && (
         <section className="card">
+          {summary}
           <div className="cols-2 flush">
             <dl>
               <dt>Room</dt><dd>{room.roomNumber} ({room.roomType.name}, up to {room.roomType.capacity} guests)</dd>
