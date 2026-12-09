@@ -116,6 +116,7 @@ class RoleMatrixIntegrationTest {
                 new Case(HttpMethod.GET, "/api/v1/owner/reports/monthly?month=2026-11", null, OWNER),
                 new Case(HttpMethod.POST, "/api/v1/owner/payments/999999/void", "{}", OWNER),
                 new Case(HttpMethod.GET, "/api/v1/owner/audit", null, OWNER),
+                new Case(HttpMethod.GET, "/api/v1/owner/outbox", null, OWNER), // calendar sync list (FR-051)
                 new Case(HttpMethod.GET, "/api/v1/staff/rooms/board", null, STAFF_OR_OWNER),
                 new Case(HttpMethod.POST, "/api/v1/bookings/999999/payments", "{}", STAFF_OR_OWNER),
                 new Case(HttpMethod.GET, "/api/v1/bookings/999999/payments", null, STAFF_OR_OWNER),

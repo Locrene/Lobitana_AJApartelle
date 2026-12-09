@@ -48,6 +48,28 @@ export function peso(amount) {
   return new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(Number(amount || 0));
 }
 
+// Google Calendar sync of one booking (FR-051), from GET /bookings/{id} calendarSync. Words first; colour only helps.
+export const CALENDAR_SYNC_LABEL = {
+  SYNCED: 'Calendar: synced',
+  WAITING: 'Calendar: waiting to sync',
+  RETRYING: 'Calendar: failed, will retry',
+  FAILED: 'Calendar: failed, not retried (the owner can see it)',
+  OFF: 'Calendar: sync is off on this server',
+};
+
+// Bookings that ended without a stay (Appendix C). Nothing is owed on them, whatever the balance the API reports
+// (ISS-10); the balance itself is unchanged (FR-028) and refunds are out of scope (FR-064).
+export const ENDED_WITHOUT_STAY = ['CANCELLED', 'DECLINED', 'EXPIRED'];
+
+export function owesNothing(status) {
+  return ENDED_WITHOUT_STAY.includes(status);
+}
+
+/** The balance as people read it: "Nothing owed" for a booking that ended without a stay, otherwise the amount. */
+export function balanceText(booking) {
+  return owesNothing(booking.status) ? 'Nothing owed' : peso(booking.balance);
+}
+
 // Plain-English labels for booking statuses (Appendix C).
 export const STATUS_LABEL = {
   PENDING: 'Waiting for confirmation',

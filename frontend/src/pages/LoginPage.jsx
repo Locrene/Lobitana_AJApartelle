@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import FormField from '../components/FormField';
 import AuthBrand from '../components/AuthBrand';
+import BackHome from '../components/BackHome';
 import { DASHBOARD_BY_ROLE, useAuth } from '../context/AuthContext';
 import { canOpen } from '../routes/routeAccess';
 import { EMAIL_RE } from '../services/validation';
@@ -29,10 +30,11 @@ export default function LoginPage() {
     setBusy(true);
     try {
       const user = await login(form.email, form.password);
-      // Back to the page that asked for sign-in (e.g. a booking step) only if this role may open it;
-      // otherwise the role's own dashboard (Appendix F).
+      // Back to the page that asked for sign-in (e.g. a booking step) only if this role may open it.
+      // Otherwise a guest goes to the public home (rooms and availability), staff and the owner to their dashboard.
       const from = location.state?.from;
-      navigate(canOpen(from, user.role) ? from : DASHBOARD_BY_ROLE[user.role], { replace: true });
+      const fallback = user.role === 'GUEST' ? '/' : DASHBOARD_BY_ROLE[user.role];
+      navigate(canOpen(from, user.role) ? from : fallback, { replace: true });
     } catch (err) {
       setMessage(err.message || 'Login failed.');
     } finally {
@@ -42,6 +44,7 @@ export default function LoginPage() {
 
   return (
     <main className="auth-page">
+      <BackHome />
       <AuthBrand />
       <form className="card auth-card" onSubmit={onSubmit} noValidate>
         <div>
@@ -49,6 +52,7 @@ export default function LoginPage() {
           <p className="auth-intro">Good to see you again.</p>
         </div>
         {location.state?.registered && <p className="success" role="status">Account created. You can now sign in.</p>}
+        {location.state?.sessionEnded && !message && <p className="alert" role="status">Your session ended. Please sign in again.</p>}
         {message && <p className="alert">{message}</p>}
         <FormField label="Email" name="email" type="email" value={form.email} onChange={onChange} error={errors.email} autoComplete="email" />
         <FormField label="Password" name="password" type="password" value={form.password} onChange={onChange} error={errors.password} autoComplete="current-password" />

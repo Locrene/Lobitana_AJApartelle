@@ -6,10 +6,15 @@ import edu.cit.lobitana.ajapartelle.booking.dto.CreateBookingRequest;
 import edu.cit.lobitana.ajapartelle.booking.entity.Booking;
 import edu.cit.lobitana.ajapartelle.booking.entity.BookingStatus;
 import edu.cit.lobitana.ajapartelle.booking.repository.BookingRepository;
+import edu.cit.lobitana.ajapartelle.calendar.service.CalendarOutbox;
 import edu.cit.lobitana.ajapartelle.common.error.ApiException;
+import edu.cit.lobitana.ajapartelle.common.paging.PageResponse;
+import edu.cit.lobitana.ajapartelle.common.paging.Paging;
 import edu.cit.lobitana.ajapartelle.room.entity.Room;
 import edu.cit.lobitana.ajapartelle.room.repository.RoomRepository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +25,7 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -34,16 +40,19 @@ public class BookingService {
     private final BookingReferenceService references;
     private final AuditService audit;
     private final BookingBalanceService balances;
+    private final CalendarOutbox calendar;
     private final Clock clock;
     private final ZoneId zone;
 
     public BookingService(BookingRepository bookings, RoomRepository rooms, BookingReferenceService references,
-                          AuditService audit, BookingBalanceService balances, Clock clock, ZoneId businessZone) {
+                          AuditService audit, BookingBalanceService balances, CalendarOutbox calendar, Clock clock,
+                          ZoneId businessZone) {
         this.bookings = bookings;
         this.rooms = rooms;
         this.references = references;
         this.audit = audit;
         this.balances = balances;
+        this.calendar = calendar;
         this.clock = clock;
         this.zone = businessZone;
     }
@@ -73,11 +82,41 @@ public class BookingService {
         return booking;
     }
 
-    /** The guest's own bookings, newest first (FR-011). */
+    /** PENDING and CONFIRMED: not stayed yet, may still become a stay. */
+    private static final List<BookingStatus> OPEN = List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED);
+    /** Ended without a stay (Cancelled tab). */
+    private static final List<BookingStatus> ENDED = List.of(BookingStatus.CANCELLED, BookingStatus.DECLINED,
+            BookingStatus.EXPIRED);
+
+    /**
+     * The guest's own bookings (FR-011), one page at a time (hardening, audit 2.3). The tab filters like the My
+     * Bookings tabs: upcoming (soonest first), past and cancelled (latest check-in first); without a tab, all
+     * bookings, newest first. Only the guest's own bookings are ever read.
+     */
     @Transactional(readOnly = true)
-    public List<BookingResponse> listOwn(Long guestUserId) {
+    public PageResponse<BookingResponse> listOwn(Long guestUserId, String tab, int page, int size) {
+        PageRequest pageable = Paging.request(page, size, Paging.MAX_SIZE);
         LocalDate today = LocalDate.now(clock);
-        return toGuestViews(bookings.findOwnWithRoom(guestUserId), today);
+        Page<Booking> rows;
+        if (tab == null || tab.isBlank()) rows = bookings.findOwn(guestUserId, pageable);
+        else rows = switch (tab) {
+            case "upcoming" -> bookings.findOwnUpcoming(guestUserId, OPEN, today, pageable);
+            case "past" -> bookings.findOwnPast(guestUserId, OPEN, today, pageable);
+            case "cancelled" -> bookings.findOwnCancelled(guestUserId, ENDED, pageable);
+            default -> throw ApiException.invalidField("tab", "Tab must be upcoming, past or cancelled.");
+        };
+        return PageResponse.of(rows, list -> toGuestViews(list, today));
+    }
+
+    /** How many of the guest's bookings each My Bookings tab holds (counted apart from the paged list). */
+    @Transactional(readOnly = true)
+    public Map<String, Long> tabCounts(Long guestUserId) {
+        LocalDate today = LocalDate.now(clock);
+        Map<String, Long> counts = new LinkedHashMap<>();
+        counts.put("upcoming", bookings.countOwnUpcoming(guestUserId, OPEN, today));
+        counts.put("past", bookings.countOwnPast(guestUserId, OPEN, today));
+        counts.put("cancelled", bookings.countOwnCancelled(guestUserId, ENDED));
+        return counts;
     }
 
     /**
@@ -97,10 +136,12 @@ public class BookingService {
             throw new ApiException(HttpStatus.CONFLICT, "CANCEL_TOO_LATE",
                     "Bookings can be cancelled online only before the check-in date. Please contact the front desk.");
         }
+        boolean wasConfirmed = b.getStatus() == BookingStatus.CONFIRMED;
         Map<String, Object> before = b.auditSnapshot();
         b.cancel(guestUserId, reason, OffsetDateTime.now(clock));
         bookings.saveAndFlush(b);
         audit.record(AuditService.BOOKING, b.getId(), "CANCEL", guestUserId, before, b.auditSnapshot());
+        if (wasConfirmed) calendar.confirmedBookingCancelled(b); // same transaction (FR-049, FR-051)
         return b;
     }
 

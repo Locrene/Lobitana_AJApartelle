@@ -426,22 +426,22 @@ class StaffWorkflowIntegrationTest {
         api.postJson("/api/v1/bookings/" + cancelled + "/cancel", staff.cookie(), "{\"reason\":\"Changed plans\"}")
                 .andExpect(status().isOk());
 
-        JsonNode all = api.json(api.get("/api/v1/staff/bookings", staff.cookie()).andExpect(status().isOk()));
+        JsonNode all = api.json(api.get("/api/v1/staff/bookings?size=100", staff.cookie()).andExpect(status().isOk()));
         List<Long> ids = new ArrayList<>();
-        all.forEach(b -> {
+        all.get("items").forEach(b -> {
             ids.add(b.get("id").asLong());
             assertThat(b.get("status").asText()).isIn("PENDING", "CONFIRMED");
         });
         assertThat(ids).contains(sooner, later).doesNotContain(cancelled);
         assertThat(ids.indexOf(sooner)).isLessThan(ids.indexOf(later)); // upcoming first
 
-        api.get("/api/v1/staff/bookings?status=CANCELLED", staff.cookie())
+        api.get("/api/v1/staff/bookings?status=CANCELLED&size=100", staff.cookie())
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id == " + cancelled + ")]").exists())
-                .andExpect(jsonPath("$[?(@.status != 'CANCELLED')]").isEmpty());
-        api.get("/api/v1/staff/bookings?from=%s&to=%s".formatted(d.plusDays(25), d.plusDays(35)), staff.cookie())
-                .andExpect(jsonPath("$[?(@.id == " + later + ")]").exists())
-                .andExpect(jsonPath("$[?(@.id == " + sooner + ")]").isEmpty());
+                .andExpect(jsonPath("$.items[?(@.id == " + cancelled + ")]").exists())
+                .andExpect(jsonPath("$.items[?(@.status != 'CANCELLED')]").isEmpty());
+        api.get("/api/v1/staff/bookings?from=%s&to=%s&size=100".formatted(d.plusDays(25), d.plusDays(35)), staff.cookie())
+                .andExpect(jsonPath("$.items[?(@.id == " + later + ")]").exists())
+                .andExpect(jsonPath("$.items[?(@.id == " + sooner + ")]").isEmpty());
         api.get("/api/v1/staff/bookings?from=%s&to=%s".formatted(d.plusDays(5), d.plusDays(1)), staff.cookie())
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.to").exists());

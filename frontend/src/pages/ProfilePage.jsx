@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import FormField from '../components/FormField';
-import Icon from '../components/Icon';
 import Notice from '../components/Notice';
 import SubmitButton from '../components/SubmitButton';
 import useFocusFirstError from '../components/useFocusFirstError';
@@ -14,9 +13,8 @@ const ROLE_LABEL = { GUEST: 'Guest', STAFF: 'Front desk', OWNER: 'Owner' };
 const PASSWORD_HINT = '8 to 72 characters (fewer if you use emoji or accented letters), with at least one letter and one number. It must differ from your current password.';
 const EMPTY_PASSWORDS = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
-/** One form's values, errors and submit state. A 401 refreshes auth, and the route guard goes to sign-in. */
+/** One form's values, errors and submit state. A 401 (ended session) is handled once in services/api.js. */
 function useAccountForm(initial, validate, save) {
-  const { refresh } = useAuth();
   const [form, setForm] = useState(initial);
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
@@ -38,7 +36,7 @@ function useAccountForm(initial, validate, save) {
       setForm(values);
       setNotice(done);
     } catch (err) {
-      if (err.status === 401) { await refresh(); return; }
+      if (err.sessionEnded) return;
       setErrors(err.fieldErrors || {});
       setMessage(err.message);
     } finally {
@@ -66,7 +64,7 @@ function ProfileForm({ profile }) {
 
   return (
     <form ref={formRef} className="card stack" onSubmit={onSubmit} noValidate aria-labelledby="profile-heading">
-      <h2 id="profile-heading" className="card-title"><span className="title-icon"><Icon name="user" /></span>Personal details</h2>
+      <h2 id="profile-heading" className="card-title">Personal details</h2>
       <div className="readonly">
         <dl>
           <dt>Email</dt><dd>{profile.email}</dd>
@@ -101,7 +99,7 @@ function ChangePasswordForm() {
   return (
     <form ref={formRef} className="card stack" onSubmit={onSubmit} noValidate aria-labelledby="password-heading">
       <div>
-        <h2 id="password-heading" className="card-title"><span className="title-icon"><Icon name="key" /></span>Change password</h2>
+        <h2 id="password-heading" className="card-title">Change password</h2>
         <p className="meta">You&apos;ll stay signed in here and be signed out everywhere else.</p>
       </div>
       <div>
@@ -121,21 +119,22 @@ function ChangePasswordForm() {
 }
 
 export default function ProfilePage() {
-  const { refresh } = useAuth();
   const [profile, setProfile] = useState(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
     profileService.get()
       .then(setProfile)
-      .catch((err) => (err.status === 401 ? refresh() : setError(err.message)));
-  }, [refresh]);
+      .catch((err) => { if (!err.sessionEnded) setError(err.message); });
+  }, []);
 
   return (
     <>
       <div className="page-head display">
-        <h1>My Profile</h1>
-        <p className="meta">Update your contact details or change your password.</p>
+        <div>
+          <h1>My Profile</h1>
+          <p className="meta">Update your contact details or change your password.</p>
+        </div>
       </div>
       {error && <Notice tone="error" title="We couldn't load your profile"><p>{error}</p><p>Refresh the page to try again.</p></Notice>}
       {!error && !profile && <p className="card meta" role="status">Loading your profile...</p>}

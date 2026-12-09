@@ -351,7 +351,7 @@ class RoomsAndBookingsIntegrationTest {
                 + "WHERE a.entity = 'BOOKING' AND b.room_id = ?", Integer.class, room)).isEqualTo(1);
         api.get("/api/v1/bookings/mine", second.cookie())
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(0));
+                .andExpect(jsonPath("$.totalItems").value(0));
     }
 
     @Test
@@ -394,11 +394,11 @@ class RoomsAndBookingsIntegrationTest {
 
         api.get("/api/v1/bookings/mine", guest.cookie())
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(id))
-                .andExpect(jsonPath("$[0].roomTypeName").exists())
-                .andExpect(jsonPath("$[0].amountPaid").value(0.0));
-        api.get("/api/v1/bookings/mine", other.cookie()).andExpect(jsonPath("$.length()").value(0));
+                .andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(id))
+                .andExpect(jsonPath("$.items[0].roomTypeName").exists())
+                .andExpect(jsonPath("$.items[0].amountPaid").value(0.0));
+        api.get("/api/v1/bookings/mine", other.cookie()).andExpect(jsonPath("$.totalItems").value(0));
 
         // Another guest cannot cancel it, or even learn that it exists (Q18).
         api.postJson("/api/v1/bookings/" + id + "/cancel", other.cookie(), "{}")
@@ -442,8 +442,8 @@ class RoomsAndBookingsIntegrationTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CANCEL_TOO_LATE"));
         api.get("/api/v1/bookings/mine", guest.cookie())
-                .andExpect(jsonPath("$[0].status").value("CONFIRMED"))
-                .andExpect(jsonPath("$[0].canCancel").value(false));
+                .andExpect(jsonPath("$.items[0].status").value("CONFIRMED"))
+                .andExpect(jsonPath("$.items[0].canCancel").value(false));
         api.postJson("/api/v1/bookings/" + startsToday + "/cancel", guest.cookie(), """
                 {"reason":"%s"}""".formatted("x".repeat(251)))
                 .andExpect(status().isBadRequest())
@@ -466,8 +466,8 @@ class RoomsAndBookingsIntegrationTest {
                 .andExpect(jsonPath("$.nightlyRate").value(2000));
 
         api.get("/api/v1/bookings/mine", guest.cookie())
-                .andExpect(jsonPath("$[0].nightlyRate").value(1500.0))
-                .andExpect(jsonPath("$[0].totalAmount").value(3000.0));
+                .andExpect(jsonPath("$.items[0].nightlyRate").value(1500.0))
+                .andExpect(jsonPath("$.items[0].totalAmount").value(3000.0));
         JsonNode offer = findById(availability(in.plusDays(5), in.plusDays(7)).get("rooms"), room);
         assertThat(offer.get("totalAmount").decimalValue()).isEqualByComparingTo("4000.00");
     }

@@ -8,7 +8,7 @@ import InlineStatus from '../components/InlineStatus';
  * Record a cash or GCash payment (FR-027) on one form: amount (filled in with the balance), method, and the
  * GCash reference number when paid by GCash (Q8). One request id per filled-in form, so a double tap saves once.
  */
-export default function PaymentForm({ booking, submitLabel = 'Save payment', onSaved, disabled, savedMessage }) {
+export default function PaymentForm({ booking, submitLabel = 'Save payment', onSaved, disabled, savedMessage, secondary = false }) {
   const suggested = Number(booking.balance) > 0 ? String(booking.balance) : '';
   const [form, setForm] = useState({ amount: suggested, method: 'CASH', gcashReference: '' });
   const [requestId, setRequestId] = useState(newRequestId);
@@ -58,7 +58,7 @@ export default function PaymentForm({ booking, submitLabel = 'Save payment', onS
           error={errors.gcashReference} hint="From the guest's GCash receipt, for example 1009 234 567890." maxLength={40} />
       )}
       <div className="submit-row">
-        <button type="submit" disabled={busy || disabled}>{busy ? 'Saving...' : submitLabel}</button>
+        <button type="submit" className={secondary ? 'outline' : undefined} disabled={busy || disabled}>{busy ? 'Saving...' : submitLabel}</button>
         <InlineStatus>{savedMessage}</InlineStatus>
       </div>
     </form>

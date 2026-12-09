@@ -1,41 +1,53 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../components/Icon';
+import Pager from '../components/Pager';
 import { dashboardService } from '../services/authService';
 import { bookingService } from '../services/bookingService';
-import { formatDate, formatDateTime, peso, STATUS_LABEL, todayInManila } from '../services/format';
+import { balanceText, formatDate, formatDateTime, peso, STATUS_LABEL } from '../services/format';
 import useDashboard from './useDashboard';
 import { askConfirm } from '../components/ConfirmDialog';
 
-// Bookings that ended without a stay owe nothing (refunds are out of scope, FR-064).
-const ENDED_UNSTAYED = ['CANCELLED', 'DECLINED', 'EXPIRED'];
-
-// Tabs: upcoming (still to stay or staying now), past (checked out), cancelled (cancelled, declined or expired).
+// Tabs: upcoming (still to stay or staying now), past (checked out, or a stay whose check-out date has passed),
+// cancelled (cancelled, declined or expired). The server filters and orders each tab and pages it (audit 2.3);
+// the counts come from GET /guest/dashboard (bookings.tabs), so they cover every page.
 const TABS = [{ key: 'upcoming', label: 'Upcoming' }, { key: 'past', label: 'Past' }, { key: 'cancelled', label: 'Cancelled' }];
-// A pending or confirmed booking whose check-out date has passed is shown under Past.
-function tabOf(b, today) {
-  if (ENDED_UNSTAYED.includes(b.status)) return 'cancelled';
-  if (b.status === 'CHECKED_OUT') return 'past';
-  if (b.status !== 'CHECKED_IN' && b.checkOut < today) return 'past';
-  return 'upcoming';
-}
 
 /**
  * The guest's page, opened after sign-in (Increment 1 role-based dashboard): a summary of the next booking and the
- * counts (GET /guest/dashboard), then all of the guest's own bookings (FR-011) with cancellation before the check-in
- * date (FR-012). Account details live on My Profile (the name in the header). Cancelling takes two actions: Cancel, then confirm; the summary reloads afterwards.
+ * counts (GET /guest/dashboard), then the guest's own bookings (FR-011), one tab and one page at a time, with
+ * cancellation before the check-in date (FR-012). Account details live on My Profile (the name in the header).
+ * Cancelling takes two actions: Cancel, then confirm; the summary and the page reload afterwards.
  */
 export default function MyBookingsPage() {
-  const [bookings, setBookings] = useState(null);
+  const [list, setList] = useState(null); // one page: { items, page, size, totalItems, totalPages }
+  const [view, setView] = useState({ tab: 'upcoming', page: 0 });
+  const [reloads, setReloads] = useState(0);
+  const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
   const [notice, setNotice] = useState('');
   const [busyId, setBusyId] = useState(null);
-  const [tab, setTab] = useState('upcoming');
+  const { tab } = view;
 
   const summary = useDashboard(dashboardService.guest);
-  const loadList = () => bookingService.mine().then(setBookings).catch((e) => setMessage(e.message));
-  const load = () => Promise.all([loadList(), summary.reload()]);
-  useEffect(() => { loadList(); }, []);
+
+  useEffect(() => {
+    let stale = false;
+    setLoading(true);
+    bookingService.mine({ tab: view.tab, page: view.page })
+      .then((res) => {
+        if (stale) return;
+        // A page past the end (e.g. after cancelling the last booking on it): show the last page instead.
+        if (res.items.length === 0 && res.page > 0 && res.totalPages > 0) setView((v) => ({ ...v, page: res.totalPages - 1 }));
+        else setList(res);
+      })
+      .catch((e) => { if (!stale && !e.sessionEnded) setMessage(e.message); })
+      .finally(() => { if (!stale) setLoading(false); });
+    return () => { stale = true; };
+  }, [view, reloads]);
+
+  const load = () => { setReloads((n) => n + 1); return summary.reload(); };
+  const openTab = (key) => { if (key !== tab) { setList(null); setView({ tab: key, page: 0 }); } };
 
   const cancel = async (b) => {
     setMessage(''); setNotice('');
@@ -59,11 +71,9 @@ export default function MyBookingsPage() {
     }
   };
 
-  const today = todayInManila();
-  // Presentation only: the loaded list split into tabs by status. Upcoming soonest first; past and cancelled newest first.
-  const byTab = (key) => (bookings || []).filter((b) => tabOf(b, today) === key)
-    .sort((x, y) => (key === 'upcoming' ? x.checkIn.localeCompare(y.checkIn) : y.checkIn.localeCompare(x.checkIn)));
-  const shown = byTab(tab);
+  const counts = summary.data?.bookings.tabs;
+  const hasBookings = counts && counts.upcoming + counts.past + counts.cancelled > 0;
+  const shown = list?.items;
 
   return (
     <>
@@ -72,7 +82,10 @@ export default function MyBookingsPage() {
           <h1>My Bookings</h1>
           <p className="meta">Your booking requests and stays. You can cancel before the check-in date.</p>
         </div>
-        <Link className="button-link" to="/book"><Icon name="plus" />Book a room</Link>
+        {/* One "Book a room" button: here when there is an upcoming stay (or the summary failed), else in the empty-state card. */}
+        {(summary.data ? !!summary.data.bookings.next : !!summary.error) && (
+          <Link className="button-link" to="/book"><Icon name="plus" />Book a room</Link>
+        )}
       </div>
       {summary.error && <p className="alert">{summary.error}</p>}
       {message && <p className="alert">{message}</p>}
@@ -110,18 +123,18 @@ export default function MyBookingsPage() {
         </section>
       ))}
 
-      {!bookings ? <p className="loading">Loading...</p> : bookings.length === 0 ? null : (
+      {!counts ? (summary.error ? null : <p className="loading">Loading...</p>) : !hasBookings ? null : (
         <>
           <div className="tabs booking-tabs" role="tablist" aria-label="My bookings">
             {TABS.map((t) => (
               <button key={t.key} type="button" role="tab" id={`tab-${t.key}`} aria-controls="bookings-panel"
-                aria-selected={tab === t.key} className={tab === t.key ? 'tab active' : 'tab'} onClick={() => setTab(t.key)}>
-                {t.label}<span className="tab-count">{byTab(t.key).length}</span>
+                aria-selected={tab === t.key} className={tab === t.key ? 'tab active' : 'tab'} onClick={() => openTab(t.key)}>
+                {t.label}<span className="tab-count">{counts[t.key]}</span>
               </button>
             ))}
           </div>
-          <div id="bookings-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-            {shown.length === 0 ? <p className="empty">No bookings here.</p> : (
+          <div id="bookings-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} aria-busy={loading}>
+            {!shown ? <p className="loading">Loading...</p> : shown.length === 0 ? <p className="empty">No bookings here.</p> : (
               <ul className="booking-cards">
                 {shown.map((b) => (
                   <li key={b.id} className="booking-card">
@@ -139,7 +152,8 @@ export default function MyBookingsPage() {
                     <dl className="booking-money">
                       <div><dt>Total</dt><dd>{peso(b.totalAmount)}</dd></div>
                       <div><dt>Paid</dt><dd>{peso(b.amountPaid)}</dd></div>
-                      <div><dt>Balance</dt><dd>{ENDED_UNSTAYED.includes(b.status) ? '—' : peso(b.balance)}</dd></div>
+                      {/* ISS-10: a booking that ended without a stay shows "Nothing owed", not its balance. */}
+                      <div><dt>Balance</dt><dd>{balanceText(b)}</dd></div>
                     </dl>
                     {b.canCancel && (
                       <div className="actions">
@@ -152,6 +166,8 @@ export default function MyBookingsPage() {
                 ))}
               </ul>
             )}
+            {list && <Pager page={list.page} totalPages={list.totalPages} busy={loading} label="Booking pages"
+              onPage={(page) => setView({ ...view, page })} />}
           </div>
         </>
       )}

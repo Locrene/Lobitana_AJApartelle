@@ -33,15 +33,15 @@ export default function MonthlyReportPage() {
           <p className="meta">Bookings, occupancy, income and expenses for one month.</p>
         </div>
         <div className="field month-field">
-          <label htmlFor="report-month">Month</label>
+          <label htmlFor="report-month">Show month</label>
           <input id="report-month" type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
         </div>
       </div>
       {message && <p className="alert">{message}</p>}
       {report && (
         <>
-          <section className="stats lead" aria-label="Summary">
-            <div className="stat"><strong>{peso(report.netIncome)}</strong><span>Net income</span></div>
+          <section className="stats report-figures" aria-label="Summary">
+            <div className="stat net"><strong>{peso(report.netIncome)}</strong><span>Net income</span></div>
             <div className="stat"><strong>{peso(report.totalIncome)}</strong><span>Income</span></div>
             <div className="stat"><strong>{peso(report.totalExpenses)}</strong><span>Expenses</span></div>
             <div className="stat"><strong>{report.occupancyRate}%</strong><span>Occupancy</span></div>

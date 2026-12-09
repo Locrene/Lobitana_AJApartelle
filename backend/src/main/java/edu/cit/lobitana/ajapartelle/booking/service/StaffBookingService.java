@@ -9,7 +9,13 @@ import edu.cit.lobitana.ajapartelle.booking.entity.Booking;
 import edu.cit.lobitana.ajapartelle.booking.entity.BookingSource;
 import edu.cit.lobitana.ajapartelle.booking.entity.BookingStatus;
 import edu.cit.lobitana.ajapartelle.booking.repository.BookingRepository;
+import edu.cit.lobitana.ajapartelle.calendar.client.CalendarGateway;
+import edu.cit.lobitana.ajapartelle.calendar.repository.OutboxMessageRepository;
+import edu.cit.lobitana.ajapartelle.calendar.service.CalendarOutbox;
+import edu.cit.lobitana.ajapartelle.calendar.service.CalendarSyncState;
 import edu.cit.lobitana.ajapartelle.common.error.ApiException;
+import edu.cit.lobitana.ajapartelle.common.paging.PageResponse;
+import edu.cit.lobitana.ajapartelle.common.paging.Paging;
 import edu.cit.lobitana.ajapartelle.room.entity.Room;
 import edu.cit.lobitana.ajapartelle.room.entity.RoomStatus;
 import edu.cit.lobitana.ajapartelle.room.repository.RoomRepository;
@@ -42,8 +48,6 @@ import java.util.Map;
  */
 @Service
 public class StaffBookingService {
-    /** Most rows returned by the staff booking list. */
-    public static final int LIST_LIMIT = 500;
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("MMM d, h:mm a", Locale.ENGLISH);
 
     private final BookingRepository bookings;
@@ -51,16 +55,24 @@ public class StaffBookingService {
     private final BookingReferenceService references;
     private final BookingBalanceService balances;
     private final AuditService audit;
+    private final CalendarOutbox calendar;
+    private final OutboxMessageRepository outbox;
+    private final CalendarGateway calendarGateway;
     private final Clock clock;
     private final ZoneId zone;
 
     public StaffBookingService(BookingRepository bookings, RoomRepository rooms, BookingReferenceService references,
-                               BookingBalanceService balances, AuditService audit, Clock clock, ZoneId businessZone) {
+                               BookingBalanceService balances, AuditService audit, CalendarOutbox calendar,
+                               OutboxMessageRepository outbox, CalendarGateway calendarGateway, Clock clock,
+                               ZoneId businessZone) {
         this.bookings = bookings;
         this.rooms = rooms;
         this.references = references;
         this.balances = balances;
         this.audit = audit;
+        this.calendar = calendar;
+        this.outbox = outbox;
+        this.calendarGateway = calendarGateway;
         this.clock = clock;
         this.zone = businessZone;
     }
@@ -78,21 +90,31 @@ public class StaffBookingService {
                 TodayResponse.Section.of(views(bookings.findDepartures(today))));
     }
 
-    /** Bookings by status and check-in date range, upcoming first; PENDING and CONFIRMED by default. */
+    /**
+     * Bookings by status and check-in date range, upcoming first; PENDING and CONFIRMED by default. One page at a
+     * time (hardening, audit 2.3): default 20, at most 100 per page.
+     */
     @Transactional(readOnly = true)
-    public List<StaffBookingResponse> list(Collection<BookingStatus> statuses, LocalDate from, LocalDate to) {
+    public PageResponse<StaffBookingResponse> list(Collection<BookingStatus> statuses, LocalDate from, LocalDate to,
+                                                   int page, int size) {
+        PageRequest pageable = Paging.request(page, size, Paging.MAX_SIZE);
         if (from != null && to != null && to.isBefore(from)) {
             throw ApiException.invalidField("INVALID_DATES", "to", "The end date must be on or after the start date.");
         }
         Collection<BookingStatus> wanted = statuses == null || statuses.isEmpty()
                 ? List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED) : statuses;
-        return views(bookings.findForStaff(wanted, from == null ? LocalDate.of(1970, 1, 1) : from,
-                to == null ? LocalDate.of(9999, 12, 31) : to, PageRequest.of(0, LIST_LIMIT)));
+        return PageResponse.of(bookings.findForStaff(wanted, from == null ? LocalDate.of(1970, 1, 1) : from,
+                to == null ? LocalDate.of(9999, 12, 31) : to, pageable), this::views);
     }
 
+    /** One booking, with its Google Calendar sync state for the booking page (FR-051: synced, waiting or failed). */
     @Transactional(readOnly = true)
     public StaffBookingResponse get(Long id) {
-        return view(bookings.findWithRoom(id).orElseThrow(StaffBookingService::notFound));
+        Booking b = bookings.findWithRoom(id).orElseThrow(StaffBookingService::notFound);
+        String sync = outbox.findFirstByBookingIdOrderByIdDesc(id)
+                .map(m -> CalendarSyncState.of(m, calendarGateway.isEnabled()))
+                .orElse(null);
+        return view(b).withCalendarSync(sync);
     }
 
     public StaffBookingResponse view(Booking b) {
@@ -121,7 +143,9 @@ public class StaffBookingService {
         }
         Map<String, Object> before = b.auditSnapshot();
         b.confirm(staffId, now);
-        return saveAndAudit(b, "CONFIRM", staffId, before);
+        saveAndAudit(b, "CONFIRM", staffId, before);
+        calendar.bookingConfirmed(b); // same transaction (FR-047, FR-051)
+        return b;
     }
 
     /** One action: PENDING → DECLINED, with an optional reason. */
@@ -152,6 +176,7 @@ public class StaffBookingService {
                 BookingRules.total(rate, BookingRules.nights(req.checkIn(), req.checkOut())), staffId, now);
         bookings.saveAndFlush(b); // overlap → 409 ROOM_NOT_AVAILABLE (FR-009)
         audit.record(AuditService.BOOKING, b.getId(), "CREATE", staffId, null, b.auditSnapshot());
+        calendar.bookingConfirmed(b); // walk-ins are CONFIRMED at once (FR-047), same transaction (FR-051)
         return b;
     }
 
@@ -199,6 +224,7 @@ public class StaffBookingService {
         b.markPaid(total.subtract(balances.amountPaid(b)).signum() <= 0, now);
         bookings.saveAndFlush(b); // overlap → 409 ROOM_NOT_AVAILABLE; deadlock → 409 CONCURRENT_CHANGE
         audit.record(AuditService.BOOKING, b.getId(), "CHANGE", staffId, before, b.auditSnapshot());
+        calendar.stayChanged(b); // same transaction (FR-048, FR-051)
         return b;
     }
 
@@ -214,9 +240,12 @@ public class StaffBookingService {
         if (b.getStatus() != BookingStatus.PENDING && b.getStatus() != BookingStatus.CONFIRMED) {
             throw invalidStatus(b, "Only pending or confirmed bookings can be cancelled.");
         }
+        boolean wasConfirmed = b.getStatus() == BookingStatus.CONFIRMED;
         Map<String, Object> before = b.auditSnapshot();
         b.cancel(staffId, reason, OffsetDateTime.now(clock));
-        return saveAndAudit(b, "CANCEL", staffId, before);
+        saveAndAudit(b, "CANCEL", staffId, before);
+        if (wasConfirmed) calendar.confirmedBookingCancelled(b); // same transaction (FR-049, FR-051)
+        return b;
     }
 
     // ---------- check-in and check-out (FR-022 to FR-024, Q6) ----------

@@ -5,6 +5,7 @@ import edu.cit.lobitana.ajapartelle.booking.entity.BookingStatus;
 
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.QueryHint;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -19,11 +20,42 @@ import java.util.Optional;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
 
-    /** A guest's own bookings, newest first (FR-011). */
-    @Query("""
-            select b from Booking b join fetch b.room r join fetch r.roomType
-            where b.guestUserId = :guestUserId order by b.createdAt desc, b.id desc""")
-    List<Booking> findOwnWithRoom(Long guestUserId);
+    // ---------- a guest's own bookings, one page at a time (FR-011; hardening, audit 2.3) ----------
+    // The My Bookings tabs: upcoming = checked in, or PENDING/CONFIRMED with a check-out date of today or later;
+    // past = checked out, or PENDING/CONFIRMED whose check-out date has passed; cancelled = CANCELLED, DECLINED,
+    // EXPIRED. :open is PENDING and CONFIRMED, :ended is CANCELLED, DECLINED and EXPIRED.
+    String OWN_FETCH = "select b from Booking b join fetch b.room r join fetch r.roomType where b.guestUserId = :guestUserId";
+    String OWN_COUNT = "select count(b) from Booking b where b.guestUserId = :guestUserId";
+    String UPCOMING = " and (b.status = edu.cit.lobitana.ajapartelle.booking.entity.BookingStatus.CHECKED_IN"
+            + " or (b.status in :open and b.checkOutDate >= :today))";
+    String PAST = " and (b.status = edu.cit.lobitana.ajapartelle.booking.entity.BookingStatus.CHECKED_OUT"
+            + " or (b.status in :open and b.checkOutDate < :today))";
+    String CANCELLED = " and b.status in :ended";
+
+    /** All of a guest's bookings, newest first. */
+    @Query(value = OWN_FETCH + " order by b.createdAt desc, b.id desc", countQuery = OWN_COUNT)
+    Page<Booking> findOwn(Long guestUserId, Pageable page);
+
+    /** Upcoming tab, soonest check-in first. */
+    @Query(value = OWN_FETCH + UPCOMING + " order by b.checkInDate asc, b.id asc", countQuery = OWN_COUNT + UPCOMING)
+    Page<Booking> findOwnUpcoming(Long guestUserId, Collection<BookingStatus> open, LocalDate today, Pageable page);
+
+    /** Past tab, latest check-in first. */
+    @Query(value = OWN_FETCH + PAST + " order by b.checkInDate desc, b.id desc", countQuery = OWN_COUNT + PAST)
+    Page<Booking> findOwnPast(Long guestUserId, Collection<BookingStatus> open, LocalDate today, Pageable page);
+
+    /** Cancelled tab, latest check-in first. */
+    @Query(value = OWN_FETCH + CANCELLED + " order by b.checkInDate desc, b.id desc", countQuery = OWN_COUNT + CANCELLED)
+    Page<Booking> findOwnCancelled(Long guestUserId, Collection<BookingStatus> ended, Pageable page);
+
+    @Query(OWN_COUNT + UPCOMING)
+    long countOwnUpcoming(Long guestUserId, Collection<BookingStatus> open, LocalDate today);
+
+    @Query(OWN_COUNT + PAST)
+    long countOwnPast(Long guestUserId, Collection<BookingStatus> open, LocalDate today);
+
+    @Query(OWN_COUNT + CANCELLED)
+    long countOwnCancelled(Long guestUserId, Collection<BookingStatus> ended);
 
     @Query("select b from Booking b join fetch b.room r join fetch r.roomType where b.id = :id")
     Optional<Booking> findWithRoom(Long id);
@@ -99,12 +131,15 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             and b.checkOutDate > :today order by b.checkInDate asc, b.id asc""")
     List<Booking> findConfirmedNotEnded(LocalDate today);
 
-    /** Staff booking list: by status and check-in date range, upcoming first. */
-    @Query("""
+    /** Staff booking list: by status and check-in date range, upcoming first, one page at a time (audit 2.3). */
+    @Query(value = """
             select b from Booking b join fetch b.room r join fetch r.roomType
             where b.status in :statuses and b.checkInDate >= :from and b.checkInDate <= :to
-            order by b.checkInDate asc, b.createdAt asc, b.id asc""")
-    List<Booking> findForStaff(Collection<BookingStatus> statuses, LocalDate from, LocalDate to, Pageable page);
+            order by b.checkInDate asc, b.createdAt asc, b.id asc""",
+            countQuery = """
+            select count(b) from Booking b
+            where b.status in :statuses and b.checkInDate >= :from and b.checkInDate <= :to""")
+    Page<Booking> findForStaff(Collection<BookingStatus> statuses, LocalDate from, LocalDate to, Pageable page);
 
     // ---------- owner dashboard (FR-035, Q10) ----------
 
