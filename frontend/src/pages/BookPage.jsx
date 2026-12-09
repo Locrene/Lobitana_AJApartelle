@@ -174,7 +174,7 @@ export default function BookPage() {
                     <span className="room-tag sm" aria-hidden="true">{r.roomNumber}</span>
                     <span className="opt-body">
                       <span className="opt-title">Room {r.roomNumber}: {r.roomType.name}</span>
-                      <span className="opt-meta">Up to {r.roomType.capacity} guests, {peso(r.roomType.nightlyRate)} per night</span>
+                      <span className="opt-meta">Up to {r.roomType.capacity} guests, {peso(r.roomType.nightlyRate)} / night</span>
                       <span className="opt-total">Total {peso(r.totalAmount)}</span>
                     </span>
                   </label>
@@ -225,7 +225,7 @@ export default function BookPage() {
               <dt>Check-in</dt><dd>{formatDate(offer.checkIn)}</dd>
               <dt>Check-out</dt><dd>{formatDate(offer.checkOut)}</dd>
               <dt>Nights</dt><dd>{offer.nights}</dd>
-              <dt>Rate</dt><dd>{peso(room.roomType.nightlyRate)} per night</dd>
+              <dt>Rate</dt><dd>{peso(room.roomType.nightlyRate)} / night</dd>
             </dl>
             <dl>
               <dt>Name</dt><dd>{details.guestName.trim()}</dd>

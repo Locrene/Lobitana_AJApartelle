@@ -9,9 +9,19 @@ import { roomService } from '../services/bookingService';
 import { addDays, formatDate, peso, todayInManila } from '../services/format';
 import { validateStay } from '../services/validation';
 
+// How a booking works, in the order a guest meets it (FR-006 request, FR-015 confirmation, FR-027 payment at the desk).
+const STEPS = [
+  'Pick your dates',
+  'Send a booking request',
+  'The front desk confirms',
+  'Pay at the front desk in cash or GCash',
+];
+
 /**
- * Public room list (FR-001) and availability search (FR-002, FR-003) with the total price (FR-005).
- * Choosing a room and dates here is step 1 of the guest booking (FR-006); "Book this room" opens step 2.
+ * Public home: room list (FR-001) with availability for chosen dates (FR-002, FR-003) and the stay total (FR-005).
+ * Every room card says whether it is Available or Booked for the dates shown (checked on load for tomorrow to the
+ * day after, and again on each search). Choosing a room is step 1 of the guest booking (FR-006); "Book this room"
+ * opens step 2. Only Available/Booked for the dates is shown to the public, never housekeeping status.
  */
 export default function RoomsPage() {
   const { user } = useAuth();
@@ -23,15 +33,19 @@ export default function RoomsPage() {
   const [result, setResult] = useState(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const searched = useRef(false);
 
   // Only guests (or visitors who will sign in as guests) submit booking requests (Appendix F).
   const canBook = !user || user.role === 'GUEST';
 
   useEffect(() => {
     roomService.list().then(setRooms).catch((e) => setMessage(e.message));
-  }, []);
+    // Availability for the default dates, so each card can show Available or Booked straight away.
+    roomService.availability(addDays(today, 1), addDays(today, 2)).then(setResult).catch(() => {});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const onChange = (e) => { setDates({ ...dates, [e.target.name]: e.target.value }); setResult(null); };
+  // Changing the dates does not clear the badges: they keep saying which dates they are for until the next search.
+  const onChange = (e) => setDates({ ...dates, [e.target.name]: e.target.value });
 
   const onSearch = async (e) => {
     e.preventDefault();
@@ -41,6 +55,7 @@ export default function RoomsPage() {
     if (Object.keys(errs).length) return;
     setBusy(true);
     try {
+      searched.current = true;
       setResult(await roomService.availability(dates.checkIn, dates.checkOut));
     } catch (err) {
       setErrors(err.fieldErrors || {});
@@ -55,28 +70,48 @@ export default function RoomsPage() {
   };
 
   const sameDay = result && result.checkIn === today;
+  const offers = new Map((result?.rooms || []).map((r) => [r.id, r]));
+  const freeCount = rooms && result ? rooms.filter((r) => offers.has(r.id)).length : null;
+  const nightsText = (n) => `${n} ${n === 1 ? 'night' : 'nights'}`;
 
-  // Presentation only: fade cards in on scroll, and bring new search results into view below the hero.
+  // Presentation only: fade cards in on scroll, and bring the list into view after a search.
   useReveal([rooms, result]);
-  const resultRef = useRef(null);
+  const listRef = useRef(null);
   useEffect(() => {
-    if (!result || !resultRef.current) return;
+    if (!result || !searched.current || !listRef.current) return;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    resultRef.current.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    listRef.current.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
   }, [result]);
 
-  const card = (r, children) => (
-    <article key={r.id} className="room-card big" data-reveal>
-      <div className="room-card-head">
-        <span className="room-tag" aria-hidden="true">{r.roomNumber}</span>
-        <div>
-          <p className="room-no">Room {r.roomNumber}</p>
-          <h3 className="type-name">{r.roomType.name}</h3>
+  const roomCard = (r) => {
+    const offer = offers.get(r.id);
+    const known = !!result;
+    const booked = known && !offer;
+    return (
+      <article key={r.id} className={booked ? 'room-card big is-booked' : 'room-card big'} data-reveal>
+        <div className="room-card-head">
+          <span className="room-tag" aria-hidden="true">{r.roomNumber}</span>
+          <div className="room-card-title">
+            <p className="room-no">Room {r.roomNumber}</p>
+            <h3 className="type-name">{r.roomType.name}</h3>
+          </div>
+          {known && (
+            <span className={booked ? 'avail-badge booked' : 'avail-badge free'}>
+              {booked ? 'Booked' : 'Available'}<span className="sr-only"> for the dates shown</span>
+            </span>
+          )}
         </div>
-      </div>
-      {children}
-    </article>
-  );
+        <div className="room-facts"><span>Up to <strong>{r.roomType.capacity}</strong> guests</span></div>
+        {r.roomType.description && <p className="desc">{r.roomType.description}</p>}
+        <div className="price">
+          <span className="rate"><span className="amount">{peso(r.roomType.nightlyRate)}</span><span className="per"> / night</span></span>
+          {offer && <span className="stay-total">Total {peso(offer.totalAmount)} for {nightsText(result.nights)}</span>}
+        </div>
+        {booked && <p className="booked-note">Booked for these dates. Try other dates.</p>}
+        {offer && canBook && <button type="button" disabled={sameDay} onClick={() => book(r)}>Book this room</button>}
+      </article>
+    );
+  };
 
   return (
     <>
@@ -96,53 +131,42 @@ export default function RoomsPage() {
       </section>
       {/* Rooms zone: its own background eases from pale pandan (under the hero) to cream and back (above the band). */}
       <div className="rooms-zone">
-      {message && <p className="alert">{message}</p>}
+        {message && <p className="alert">{message}</p>}
 
-      {result && (
-        <section className="rooms-section results" aria-labelledby="free-rooms" ref={resultRef}>
-          <h2 className="card-title" id="free-rooms">
-            Free from {formatDate(result.checkIn)} to {formatDate(result.checkOut)} ({result.nights} {result.nights === 1 ? 'night' : 'nights'})
-            <span className="count">{result.rooms.length}</span>
-          </h2>
+        <section className="rooms-section" aria-labelledby="all-rooms" ref={listRef}>
+          <div className="rooms-head" data-reveal>
+            <h2 className="section-title" id="all-rooms">All rooms{rooms && <span className="count">{rooms.length}</span>}</h2>
+            {result && (
+              <p className="avail-for" aria-live="polite">
+                Availability for <strong>{formatDate(result.checkIn)}</strong> to <strong>{formatDate(result.checkOut)}</strong>
+                {' '}({nightsText(result.nights)}){freeCount !== null && <> · {freeCount} available</>}
+              </p>
+            )}
+          </div>
           {sameDay && canBook && (
             <p className="hint lead-note">Same-day stays can&apos;t be requested online. Please call the front desk or walk in.</p>
           )}
-          {result.rooms.length === 0 ? <p className="empty">No rooms are free for these dates. Please try other dates.</p> : (
-            <div className="room-grid">
-              {result.rooms.map((r) => card(r, (
-                <>
-                  <div className="room-facts"><span>Up to <strong>{r.roomType.capacity}</strong> guests</span><span><strong>{peso(r.roomType.nightlyRate)}</strong> per night</span></div>
-                  {r.roomType.description && <p className="desc">{r.roomType.description}</p>}
-                  <div className="price">
-                    <span className="per">Total for {result.nights} {result.nights === 1 ? 'night' : 'nights'}</span>
-                    <span className="amount">{peso(r.totalAmount)}</span>
-                  </div>
-                  {canBook && <button type="button" disabled={sameDay} onClick={() => book(r)}>Book this room</button>}
-                </>
-              )))}
+          {!rooms ? (
+            <div className="room-grid" aria-busy="true" aria-label="Loading rooms">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="room-card big skeleton" aria-hidden="true">
+                  <div className="sk sk-head" /><div className="sk sk-line" /><div className="sk sk-line short" /><div className="sk sk-price" />
+                </div>
+              ))}
             </div>
+          ) : rooms.length === 0 ? <p className="empty">No rooms are listed yet.</p> : (
+            <div className="room-grid">{rooms.map(roomCard)}</div>
           )}
         </section>
-      )}
 
-      <section className="rooms-section" aria-labelledby="all-rooms">
-        <h2 className="section-title" id="all-rooms" data-reveal>All rooms{rooms && <span className="count">{rooms.length}</span>}</h2>
-        {!rooms ? <p className="loading">Loading...</p> : rooms.length === 0 ? <p className="empty">No rooms are listed yet.</p> : (
-          <div className="room-grid">
-            {rooms.map((r) => card(r, (
-              <>
-                <div className="room-facts"><span>Up to <strong>{r.roomType.capacity}</strong> guests</span></div>
-                {r.roomType.description && <p className="desc">{r.roomType.description}</p>}
-                <div className="price">
-                  <span className="per">Per night</span>
-                  <span className="amount">{peso(r.roomType.nightlyRate)}</span>
-                </div>
-              </>
-            )))}
-          </div>
-        )}
-      </section>
-
+        <section className="how-steps" aria-labelledby="how-title">
+          <h2 className="section-title" id="how-title">How booking works</h2>
+          <ol className="steps-strip">
+            {STEPS.map((s, i) => (
+              <li key={s}><span className="step-num" aria-hidden="true">{i + 1}</span><span>{s}</span></li>
+            ))}
+          </ol>
+        </section>
       </div>
 
       {/* Photo feature: the band photo (/photos/band.jpg) over the key-tag weave. The line repeats our own welcome text. */}
@@ -155,13 +179,19 @@ export default function RoomsPage() {
       </section>
 
       <footer className="site-footer">
-        <div className="brand"><Logo size={36} /><span className="wordmark">AJ Apartelle</span></div>
+        <div className="footer-brand">
+          <Link to="/" className="brand" aria-label="AJ Apartelle home"><Logo size={36} /><span className="wordmark">AJ Apartelle</span></Link>
+          <p className="footer-tagline">A small, family-run apartelle with clean, quiet rooms.</p>
+        </div>
         <nav aria-label="Footer" className="footer-links">
-          {user
-            ? <Link to="/guest">My Bookings</Link>
-            : <><Link to="/login">Log in</Link><Link to="/register">Register</Link></>}
+          <a href="#all-rooms">Rooms</a>
+          <a href="#check-availability">Check availability</a>
+          {user?.role === 'GUEST' && <Link to="/guest">My Bookings</Link>}
         </nav>
-        <p className="copyright">© AJ Apartelle</p>
+        <div className="footer-note">
+          <p>Payments are made at the front desk in cash or GCash.</p>
+          <p className="copyright">© 2026 AJ Apartelle</p>
+        </div>
       </footer>
     </>
   );

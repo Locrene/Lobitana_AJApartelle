@@ -1219,3 +1219,91 @@ td.actions-cell { white-space: nowrap; }
   /* An older phone rule spans every group label across the row; the toggles take one cell each. */
   .topbar nav.grouped .nav-label.nav-toggle { grid-column: auto; }
 }
+
+/* ===================== UI polish (hardening/ui-polish) ===================== */
+/* Brand as a link to the home page (visitors and guests) */
+a.brand { color: inherit; text-decoration: none; min-height: 48px; border-radius: var(--r-sm); }
+a.brand:hover .wordmark { color: #F0B53A; }
+a.brand:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Visitor header: "Sign in" (outline on dark) and "Create account" (white) */
+.button-link.ghost-on-dark { background: transparent; border-color: rgba(255, 255, 255, .5); color: #fff; box-shadow: none; }
+.button-link.ghost-on-dark:hover { background: rgba(255, 255, 255, .12); border-color: #fff; color: #fff; box-shadow: none; }
+.button-link.ghost-on-dark:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.tier-1 .who .button-link { min-height: 48px; padding: 0 16px; font-size: 15px; }
+.topbar.tiered:not(:has(.tier-2)) .tier-1 { padding-top: 10px; padding-bottom: 10px; }
+@media (max-width: 440px) {
+  .topbar.tiered a.brand .wordmark { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+  .tier-1 .who .button-link { padding: 0 12px; }
+}
+
+/* Back button on the sign-in, register and forgot-password pages (48 x 48, icon only, labelled) */
+.auth-page { position: relative; }
+.back-home { position: absolute; top: 16px; left: 16px; z-index: 5; display: inline-grid; place-items: center; width: 48px; height: 48px;
+  border-radius: 50%; border: 1px solid rgba(255, 255, 255, .45); background: rgba(9, 40, 32, .45); color: #fff;
+  transition: background-color .15s var(--ease), border-color .15s var(--ease); }
+.back-home .icon { width: 20px; height: 20px; transform: rotate(180deg); }
+.back-home:hover { background: rgba(9, 40, 32, .7); border-color: #fff; color: #fff; }
+.back-home:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.auth-brand { padding-top: 76px; }
+
+/* Register: first and last name side by side when there is room */
+.name-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 16px; align-items: start; }
+
+/* Home: availability line, badges, dimmed booked rooms, price per night */
+.rooms-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 24px; margin-bottom: 20px; }
+.rooms-head .section-title { margin: 0; }
+.avail-for { margin: 0; font-size: 15px; color: var(--muted); }
+.avail-for strong { color: var(--ink); font-weight: 600; }
+.room-card-title { flex: 1; min-width: 0; }
+.avail-badge { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 2px 10px; border-radius: 99px; font-size: 14px; font-weight: 700; }
+.avail-badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.avail-badge.free { background: var(--ready-tint); color: var(--ready-ink); }
+.avail-badge.booked { background: var(--done-tint); color: var(--muted); }
+.room-card.is-booked { background: var(--surface-2); border-style: dashed; box-shadow: none; }
+.room-card.is-booked:hover { transform: none; box-shadow: none; }
+.room-card.is-booked .room-tag { background: #7D8882; }
+.booked-note { margin: 0; font-size: 14px; color: var(--muted); }
+.price .rate { display: inline-flex; align-items: baseline; gap: 2px; }
+.price .rate .amount { font-family: var(--font-tag); font-size: 30px; font-weight: 700; line-height: 1; }
+.price .rate .per { font-size: 15px; color: var(--muted); }
+.stay-total { font-size: 15px; font-weight: 600; color: var(--ink); }
+
+/* Loading skeletons for room cards (shimmer off under reduced motion) */
+.room-card.skeleton { min-height: 240px; gap: 14px; }
+.sk { border-radius: var(--r-sm); background: var(--surface-2); }
+.sk-head { height: 56px; width: 70%; }
+.sk-line { height: 14px; width: 90%; }
+.sk-line.short { width: 55%; }
+.sk-price { height: 32px; width: 45%; margin-top: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .sk { background: linear-gradient(90deg, var(--surface-2) 0%, #F6F7F3 50%, var(--surface-2) 100%); background-size: 200% 100%; animation: sk-shimmer 1.2s ease-in-out infinite; }
+  @keyframes sk-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+}
+
+/* How booking works */
+.how-steps { margin-top: 56px; }
+.steps-strip { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
+.steps-strip li { display: flex; align-items: center; gap: 14px; min-height: 84px; padding: 18px; border: 1px solid var(--line); border-radius: var(--r-lg);
+  background: var(--surface); box-shadow: 0 1px 2px rgba(23, 32, 28, .04); font-size: 16px; font-weight: 600; line-height: 1.35; }
+.step-num { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--shell); color: #fff;
+  font-family: var(--font-tag); font-size: 22px; font-weight: 700; }
+
+/* Footer: brand and tagline, links, payment note */
+.site-footer { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; gap: 24px 40px; padding: 40px var(--pad-x); }
+.footer-brand { display: flex; flex-direction: column; gap: 10px; }
+.footer-tagline { margin: 0; max-width: 36ch; font-size: 15px; color: var(--shell-muted); }
+.footer-links { flex-direction: column; align-items: flex-start; gap: 0; }
+.footer-links a { min-height: 48px; padding: 0; }
+.footer-note { display: flex; flex-direction: column; gap: 10px; font-size: 15px; color: #fff; }
+.footer-note p { margin: 0; }
+.footer-note .copyright { color: var(--shell-muted); }
+@media (max-width: 760px) {
+  .site-footer { grid-template-columns: minmax(0, 1fr); padding: 32px var(--pad-x); }
+}
+
+/* Page change: a short fade and rise (about 200ms); none under reduced motion */
+@media (prefers-reduced-motion: no-preference) {
+  main.content, main.auth-page { animation: page-in .2s ease-out; }
+  @keyframes page-in { from { opacity: 0; transform: translateY(8px); } }
+}
