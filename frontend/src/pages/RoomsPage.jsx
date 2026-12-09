@@ -11,11 +11,37 @@ import { validateStay } from '../services/validation';
 
 // How a booking works, in the order a guest meets it (FR-006 request, FR-015 confirmation, FR-027 payment at the desk).
 const STEPS = [
-  'Pick your dates',
-  'Send a booking request',
-  'The front desk confirms',
-  'Pay at the front desk in cash or GCash',
+  { icon: 'calendar', title: 'Pick your dates', line: 'Choose check-in and check-out.' },
+  { icon: 'send', title: 'Send a request', line: 'Takes about a minute.' },
+  { icon: 'checkCircle', title: 'We confirm', line: 'The front desk reviews your request.' },
+  { icon: 'wallet', title: 'Pay on arrival', line: 'Cash or GCash at the front desk.' },
 ];
+
+// About section: three plain facts about the place, no ratings or numbers.
+const FEATURES = [
+  { icon: 'bed', title: 'Clean, quiet rooms', line: 'See every room and its nightly rate above.' },
+  { icon: 'smile', title: 'Friendly front desk', line: 'The front desk confirms your request and checks you in.' },
+  { icon: 'wallet', title: 'Simple booking, pay at the desk', line: 'Request online, then pay in cash or GCash when you arrive.' },
+];
+
+// Room photo by room type name (case-insensitive, contains); /photos/hero.jpg if the photo fails to load.
+const FALLBACK_PHOTO = '/photos/hero.jpg';
+const photoFor = (typeName = '') => {
+  const name = typeName.toLowerCase();
+  if (name.includes('standard')) return '/photos/rooms/standard.jpg';
+  if (name.includes('deluxe')) return '/photos/rooms/deluxe.jpg';
+  if (name.includes('suite')) return '/photos/rooms/suite.jpg';
+  return '/photos/rooms/default.jpg';
+};
+const photoFallback = (e) => {
+  if (e.currentTarget.dataset.fallback) return;
+  e.currentTarget.dataset.fallback = 'true';
+  e.currentTarget.src = FALLBACK_PHOTO;
+};
+const toTop = () => {
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+};
 
 /**
  * Public home: room list (FR-001) with availability for chosen dates (FR-002, FR-003) and the stay total (FR-005).
@@ -88,18 +114,19 @@ export default function RoomsPage() {
     const known = !!result;
     const booked = known && !offer;
     return (
-      <article key={r.id} className={booked ? 'room-card big is-booked' : 'room-card big'} data-reveal>
-        <div className="room-card-head">
-          <span className="room-tag" aria-hidden="true">{r.roomNumber}</span>
-          <div className="room-card-title">
-            <p className="room-no">Room {r.roomNumber}</p>
-            <h3 className="type-name">{r.roomType.name}</h3>
-          </div>
+      <article key={r.id} className={booked ? 'room-card big photo-card is-booked' : 'room-card big photo-card'} data-reveal>
+        <div className="room-photo">
+          <img src={photoFor(r.roomType.name)} alt={`Room ${r.roomNumber}, ${r.roomType.name}`} loading="lazy"
+            width="640" height="400" onError={photoFallback} />
           {known && (
             <span className={booked ? 'avail-badge booked' : 'avail-badge free'}>
               {booked ? 'Booked' : 'Available'}<span className="sr-only"> for the dates shown</span>
             </span>
           )}
+        </div>
+        <div className="room-card-title">
+          <p className="room-no">Room {r.roomNumber}</p>
+          <h3 className="type-name">{r.roomType.name}</h3>
         </div>
         <div className="room-facts"><span>Up to <strong>{r.roomType.capacity}</strong> guests</span></div>
         {r.roomType.description && <p className="desc">{r.roomType.description}</p>}
@@ -126,10 +153,9 @@ export default function RoomsPage() {
               <button type="submit" disabled={busy}>{busy ? 'Checking...' : 'Show free rooms'}</button>
             </div>
           </form>
-          <a className="hero-link" href="#all-rooms">See rooms<Icon name="chevron" /></a>
         </div>
       </section>
-      {/* Rooms zone: its own background eases from pale pandan (under the hero) to cream and back (above the band). */}
+      {/* Rooms zone: its own background eases from pale pandan (under the hero) to cream and back. */}
       <div className="rooms-zone">
         {message && <p className="alert">{message}</p>}
 
@@ -149,8 +175,8 @@ export default function RoomsPage() {
           {!rooms ? (
             <div className="room-grid" aria-busy="true" aria-label="Loading rooms">
               {[0, 1, 2].map((i) => (
-                <div key={i} className="room-card big skeleton" aria-hidden="true">
-                  <div className="sk sk-head" /><div className="sk sk-line" /><div className="sk sk-line short" /><div className="sk sk-price" />
+                <div key={i} className="room-card big photo-card skeleton" aria-hidden="true">
+                  <div className="sk sk-photo" /><div className="sk sk-head" /><div className="sk sk-line" /><div className="sk sk-line short" /><div className="sk sk-price" />
                 </div>
               ))}
             </div>
@@ -159,39 +185,63 @@ export default function RoomsPage() {
           )}
         </section>
 
+        {/* How booking works: the four steps light up one after another (off under reduced motion). */}
         <section className="how-steps" aria-labelledby="how-title">
-          <h2 className="section-title" id="how-title">How booking works</h2>
-          <ol className="steps-strip">
+          <p className="eyebrow">How booking works</p>
+          <h2 className="section-title" id="how-title">Book in 4 easy steps</h2>
+          <ol className="steps-flow">
             {STEPS.map((s, i) => (
-              <li key={s}><span className="step-num" aria-hidden="true">{i + 1}</span><span>{s}</span></li>
+              <li key={s.title} className="step-card" style={{ '--i': i }}>
+                <span className="step-icon" aria-hidden="true"><Icon name={s.icon} /></span>
+                <span className="step-num">Step {i + 1}</span>
+                <h3 className="step-title">{s.title}</h3>
+                <p className="step-line">{s.line}</p>
+              </li>
             ))}
           </ol>
+          <a className="button-link steps-cta" href="#check-availability">Check availability</a>
+        </section>
+
+        <section className="about" id="about" aria-labelledby="about-title">
+          <div className="about-intro">
+            <h2 className="section-title" id="about-title">About AJ Apartelle</h2>
+            <p>We&apos;re a small, family-run apartelle with clean, quiet rooms.</p>
+          </div>
+          <ul className="feature-list">
+            {FEATURES.map((f) => (
+              <li key={f.title} className="feature-card">
+                <span className="feature-icon" aria-hidden="true"><Icon name={f.icon} /></span>
+                <h3>{f.title}</h3>
+                <p>{f.line}</p>
+              </li>
+            ))}
+          </ul>
         </section>
       </div>
 
-      {/* Photo feature: the band photo (/photos/band.jpg) over the key-tag weave. The line repeats our own welcome text. */}
-      <section className="photo-feature" aria-labelledby="stay-title" data-reveal>
-        <div className="photo-feature-inner">
-          <h2 id="stay-title" className="hero-title"><span>Family-run</span></h2>
-          <p className="hero-sub">We&apos;re a small, family-run apartelle with clean, quiet rooms.</p>
-          <a className="button-link on-dark" href="#check-availability">Book a room</a>
-        </div>
-      </section>
-
+      {/* Phone and email are demo values for the front desk. */}
       <footer className="site-footer">
         <div className="footer-brand">
-          <Link to="/" className="brand" aria-label="AJ Apartelle home"><Logo size={36} /><span className="wordmark">AJ Apartelle</span></Link>
+          <Link to="/" className="brand" aria-label="AJ Apartelle home" onClick={toTop}><Logo size={36} /><span className="wordmark">AJ Apartelle</span></Link>
           <p className="footer-tagline">A small, family-run apartelle with clean, quiet rooms.</p>
         </div>
-        <nav aria-label="Footer" className="footer-links">
-          <a href="#all-rooms">Rooms</a>
-          <a href="#check-availability">Check availability</a>
-          {user?.role === 'GUEST' && <Link to="/guest">My Bookings</Link>}
+        <nav aria-labelledby="footer-links-title" className="footer-col">
+          <h2 className="footer-title" id="footer-links-title">Quick links</h2>
+          <ul className="footer-links">
+            <li><Link to="/" onClick={toTop}>Home</Link></li>
+            <li><a href="/#about">About</a></li>
+            <li><a href="/#contact">Contact</a></li>
+          </ul>
         </nav>
-        <div className="footer-note">
-          <p>Payments are made at the front desk in cash or GCash.</p>
-          <p className="copyright">© 2026 AJ Apartelle</p>
-        </div>
+        <section className="footer-col" id="contact" aria-labelledby="contact-title">
+          <h2 className="footer-title" id="contact-title">Contact us</h2>
+          <ul className="footer-links contact-links">
+            <li><a href="tel:+639171234567"><Icon name="phone" />0917 123 4567</a></li>
+            <li><a href="mailto:frontdesk@ajapartelle.test"><Icon name="mail" />frontdesk@ajapartelle.test</a></li>
+          </ul>
+          <p className="footer-pay">Payments at the front desk in cash or GCash.</p>
+        </section>
+        <p className="copyright">© 2026 AJ Apartelle</p>
       </footer>
     </>
   );

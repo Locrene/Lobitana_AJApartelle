@@ -82,7 +82,10 @@ export default function MyBookingsPage() {
           <h1>My Bookings</h1>
           <p className="meta">Your booking requests and stays. You can cancel before the check-in date.</p>
         </div>
-        <Link className="button-link" to="/book"><Icon name="plus" />Book a room</Link>
+        {/* One "Book a room" button: here when there is an upcoming stay (or the summary failed), else in the empty-state card. */}
+        {(summary.data ? !!summary.data.bookings.next : !!summary.error) && (
+          <Link className="button-link" to="/book"><Icon name="plus" />Book a room</Link>
+        )}
       </div>
       {summary.error && <p className="alert">{summary.error}</p>}
       {message && <p className="alert">{message}</p>}
